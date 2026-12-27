@@ -1,10 +1,14 @@
 // Measures the live model on a deployed site. It uses the site's own key, and part of that day's free quota.
 // Run: node test/live.test.js https://manzil-skillnest.vercel.app goals|tips|write [-v]
-const [site = '', part = 'goals'] = process.argv.slice(2), v = process.argv.includes('-v'), origin = new URL(site).origin, gap = 4300;      // the site allows 15 requests a minute
-const times = [], wait = ms => new Promise(r => setTimeout(r, ms));
-let waits = 0; async function ask(body, tries = 3) { const from = Date.now(), r = await fetch(origin + '/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify(body) }), out = await r.json(); if (r.ok) times.push(Date.now() - from); else if (out.error === 'busy' && tries) { waits++; await wait(30000); return ask(body, tries - 1); }      // out of quota for now, which says nothing about how well it reads
-  return r.ok ? out : { failed: `${r.status} ${JSON.stringify(out)}` }; }
-async function each(list, run) { const out = []; for (const [i, x] of list.entries()) { out.push(run(x)); if (i < list.length - 1) await wait(gap); } return Promise.all(out); }
+const [site = '', part = 'goals'] = process.argv.slice(2), v = process.argv.includes('-v'), origin = new URL(site).origin, gap = 5000;      // the site allows 15 requests a minute
+const times = [], wait = ms => new Promise(r => setTimeout(r, ms)); let waits = 0;
+// One at a time. When the quota for the minute is used up, everything waits and the same sentence is sent again: that says nothing about how well it reads
+async function ask(body, tries = 6) {
+  const from = Date.now(), r = await fetch(origin + '/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify(body) }), out = await r.json(), took = Date.now() - from;
+  if (out.error === 'busy' && tries) { waits++; await wait(20000); return ask(body, tries - 1); }
+  if (r.ok) times.push(took); await wait(Math.max(0, gap - took)); return r.ok ? out : { failed: `${r.status} ${JSON.stringify(out)}` };
+}
+async function each(list, run) { for (const x of list) await run(x); }
 const done = line => { times.sort((a, b) => a - b); console.log(line); if (times.length) console.log(`Answer time: middle ${(times[times.length >> 1] / 1000).toFixed(1)}s, slowest ${(times[times.length - 1] / 1000).toFixed(1)}s. Waited for quota ${waits} times`); };
 (async () => {
   if (!(await (await fetch(origin + '/api/ai')).json()).live) { console.log('The live model is off on this site.'); process.exit(1); }

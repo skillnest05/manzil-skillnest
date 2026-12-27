@@ -71,6 +71,8 @@ node test/backtest.js           # Aarav's plan on real prices since 2007 (needs 
 
 The backup rules get 28 of the 40 sentences fully right. They handle tidy English, Hinglish and Hindi, and none of the other languages or loose everyday speech. That is the part the AI model is for.
 
+On the live site on 27 December 2026, `gemini-3.5-flash-lite` got 37 of the same 40 fully right, including all 8 in other languages. It got two dates wrong ("next Diwali" and "next April") and missed one monthly amount. We wrote these sentences ourselves, so real users will be harder to read.
+
 The backtest uses fund prices published by AMFI (through mfapi.in) and Nifty 50 levels from Yahoo Finance. Start months overlap, dividends and taxes are left out, and past results don't predict future ones.
 
 ## Deploy
