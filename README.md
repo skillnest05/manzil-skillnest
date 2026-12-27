@@ -17,6 +17,8 @@ Open the live link, or open `index.html` in a browser. There is nothing to insta
 - Paste a tip, such as "stay invested for more upside" or "just take a loan", and see what it would do to your goal if it's right, and if it's wrong.
 - Press "Make the AI write a wrong number" and see it get blocked.
 
+With the live AI model on, you can type a goal or a tip in other Indian languages too. The page says whether it is on.
+
 ## The rules
 
 1. Price the goal on its date.
@@ -28,39 +30,56 @@ Open the live link, or open `index.html` in a browser. There is nothing to insta
 
 ## Files
 
-Plain HTML, CSS and JavaScript. No framework, backend or database.
+Plain HTML, CSS and JavaScript, with one small server function for the AI model. No framework or database.
 
 | File | What it does |
 | --- | --- |
-| `index.html` | The finished page. This is the only file you need to deploy |
+| `index.html` | The finished page. It works on its own, without the AI model |
+| `api/ai.js` | The server function that calls the AI model |
 | `src/engine.js` | The allocation rules and the month-by-month maths |
 | `src/plans.js` | Plans, events, tip checks and the words shown to the user |
-| `src/reader.js` | Reads a goal or a tip, and the number lock |
+| `src/reader.js` | The number lock, and the backup rules that read a goal or a tip |
 | `src/screens.js`, `src/app.css` | The phone screens and their styles |
 | `src/page.html`, `src/app.js` | The page around the phone |
 | `src/build.js` | Combines the files above into `index.html` |
 
 After changing anything in `src`, run `node src/build.js`.
 
+## The live AI model
+
+The model has three jobs: read a goal, read a tip, and write the update after an event. It never picks a split, a date or an amount.
+
+- **Reading.** For every value it finds, it must copy the words that value came from. If those words aren't in the message, or the value is out of range, the value is dropped and the user is asked.
+- **Writing.** Numbers are swapped for names such as `{money1}` before the text is sent, so the model never sees them. The number lock then stops any draft that has a digit, a number in words, a missing name or an unknown name. The lock checks numbers. It can't tell whether the wording is good.
+- **Backup.** If the model is off, slow, or its draft is blocked, fixed rules and pre-written messages take over.
+
+The model is Google's Gemini. To turn it on, create a key in Google AI Studio, add it to the Vercel project as an environment variable named `GEMINI_API_KEY`, and redeploy. Never put the key in the code. `MANZIL_MODEL` changes the model. The default is `gemini-3.5-flash-lite`, a small, fast one.
+
+**Privacy.** What people type is sent to Google to be read. This code doesn't store or log it, and asks Google not to store it. On Google's free tier, though, Google may use the text to improve its products and people may review it. So the free tier is for this demo with made-up details only. A real product needs the paid tier, where Google says content isn't used that way.
+
+The function takes requests only from its own page, limits their length, and slows down heavy use. The free tier also has its own limits. When they run out, the backup rules take over.
+
 ## Tests
 
 ```
+node test/api.test.js           # the server function and the number lock, with a stand-in model
+node test/live.test.js https://manzil-skillnest.vercel.app goals   # the real model: goals, tips or write
 node test/stress.test.js        # random goals, every event and screen, both languages
 node test/reader.test.js -v     # 40 goal sentences, including ones the reader can't handle, plus dates and tips
 node test/backtest.js           # Aarav's plan on real prices since 2007 (needs the internet)
 ```
 
-The reader gets 28 of the 40 sentences fully right. It handles tidy English, Hinglish and Hindi, and none of the other languages or loose everyday speech. That is the part a language model would do in the real product.
+The backup rules get 28 of the 40 sentences fully right. They handle tidy English, Hinglish and Hindi, and none of the other languages or loose everyday speech. That is the part the AI model is for.
 
 The backtest uses fund prices published by AMFI (through mfapi.in) and Nifty 50 levels from Yahoo Finance. Start months overlap, dividends and taxes are left out, and past results don't predict future ones.
 
 ## Deploy
 
-On Vercel or Netlify, import this repo. Leave the build command empty and use the repo root as the output folder.
+On Vercel, import this repo. Leave the build command empty and use the repo root as the output folder. On other hosts the page works without the AI model.
 
 ## Good to know
 
-- The engine, the reader and the number lock are real code and run in the browser. In this prototype a rule-based reader and pre-written drafts stand in for a language model. Prices, news and rate changes are examples.
+- The engine, the backup reader and the number lock run in the browser. When the AI model is off, the backup rules and pre-written messages stand in for it. Prices, news and rate changes are examples.
 - Voice input uses the browser's own speech service, where there is one.
 - The loan tip assumes 12% interest a year. That is our own figure.
 - Assumed returns are 3% a year for savings and 7% for debt funds. They are not forecasts, and nothing here is investment advice.

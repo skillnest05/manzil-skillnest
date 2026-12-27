@@ -28,21 +28,34 @@
   const youReady = () => s.g.income > 0 && ['varies', 'fund', 'fixed'].every(k => s.g[k] != null);
   function plan() { if (!goalReady()) return; const g = { ...s.g, months: Math.round(s.g.months), income: s.g.income || 35000, spare: s.g.spare || 0, infl: s.g.infl == null ? .05 : s.g.infl }; p = M.buildPlan(g); a = M.activate(p, p.find(s.pick) ? s.pick : p.best); s.month = Math.max(1, Math.round(a.T / 2)); }
 
+  /* The live model, when the site has a key for it. Everything below still works without it */
+  const live = { on: false, last: '', drafts: {}, tips: {} }; let job = 0;
+  async function ask(body, ms) {
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), ms), from = performance.now();
+    try { const r = await fetch('api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: stop.signal }); if (!r.ok) throw new Error(r.status); const out = await r.json(); live.last = `Its last answer took ${((performance.now() - from) / 1000).toFixed(1)} seconds.`; return out; }
+    catch (e) { live.last = 'It didn’t answer just now, so the fixed rules took over.'; return null; } finally { clearTimeout(t); }
+  }
+  async function rewrite(key, draft) {
+    live.drafts[key] = null;                                                                            // asked, no answer yet
+    const r = await ask({ task: 'write', lang: s.lang, draft }, 9000); live.drafts[key] = (r && r.message) || false; if (s.screen === 'moment') draw(true);
+  }
+
   // The writer's draft has names where the numbers go. The number lock fills them in, or blocks the draft
   function write(x) {
-    const k = s.lang === 'hi' ? 1 : 0, facts = {}, count = {}, kinds = [['money', /₹[\d,]+/y], ['percent', /\d+(?:\.\d+)?%/y], ['date', /(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|[\u0900-\u097f]+) 20\d\d/y], ['points', /\d+(?:\.\d+)? (?:points|अंक)/y], ['time', /\d+ (?:months?|महीने|महीना)/y], ['number', /\d+(?:\.\d+)?/y]];
-    let draft = '', t = x.text[k];
-    for (let i = 0; i < t.length;) { let hit = null; const edge = i === 0 || !/[\p{L}\p{M}]/u.test(t[i - 1]); if (/[₹\d]/.test(t[i]) || (edge && /[\p{L}]/u.test(t[i]))) for (const [n, r] of kinds) { r.lastIndex = i; const m = r.exec(t); if (m) { hit = [n, m[0]]; break; } } if (hit) { count[hit[0]] = (count[hit[0]] || 0) + 1; const id = hit[0] + count[hit[0]]; facts[id] = hit[1]; draft += `{${id}}`; i += hit[1].length; } else draft += t[i++]; }
+    const k = s.lang === 'hi' ? 1 : 0, { draft: source, facts, filled } = M.mask(x.text[k]), key = s.lang + source;
+    if (live.on && live.drafts[key] === undefined) rewrite(key, source);
+    const said = live.on && live.drafts[key], wait = live.on && said === null; let draft = said || source;
     if (s.slip) { const id = Object.keys(facts).find(n => /^money/.test(n)) || Object.keys(facts)[0]; if (id) { const wrong = /^money/.test(id) ? M.inr(num(facts[id]) * 1.1) : '12%'; draft = draft.replace(`{${id}}`, wrong); } else draft += ' 12%'; }
     Object.assign(facts, { when: k ? M.hwhen(a.T) : M.when(a.T), price: M.inr(x.target || a.target), reach: M.inr(x.locked || (x.kind === 'hold' && x.end) || a.steady.end) });
     const safe = k ? 'आपके लक्ष्य पर असर डालने वाला एक बदलाव हुआ है। {when} में दाम: {price}। अभी के प्लान से: {reach}। नीचे देखें कि आप क्या कर सकते हैं।' : 'Something changed that affects your goal. Price in {when}: {price}. Your plan reaches: {reach}. See below for what you can do.';
-    return { draft, filled: Object.values(count).reduce((x, y) => x + y, 0), ...M.fill(draft, facts, safe) };
+    return { draft, wait, filled, ...M.fill(draft, facts, said && !s.slip ? source : safe, said ? source : undefined) };
   }
 
   const btn = (attr, on, label, note = '', off = false) => `<button ${attr} aria-pressed="${on}" ${off ? 'disabled' : ''}>${label}${note ? `<small>${note}</small>` : ''}</button>`;
   function draw(keep) {
     const body = document.querySelector('.ph .body'), top = keep && body ? body.scrollTop : 0, el = document.activeElement, mark = el && el.closest('#phone') && (el.dataset.act ? `[data-act="${el.dataset.act}"]` : el.id && '#' + el.id);
-    let w = null; if (s.screen === 'moment') { w = write(s.mo); s.shown = w.text; }
+    let w = null; if (s.screen === 'moment') { w = write(s.mo); s.wait = w.wait; s.shown = w.wait ? T('Writing this for you…', 'आपके लिए लिख रहे हैं…') : w.text; }
+    s.heard = (live.on && live.tips[s.tip]) || null;
     $('phone').innerHTML = M.screens[s.screen](p, a, s); $('phone').lang = s.lang;
     if (s.screen === 'about' && !youReady()) document.querySelector('.ph .foot .btn').disabled = true;
     if (keep) document.querySelector('.ph .body').scrollTop = top;
@@ -51,25 +64,31 @@
     $('flow').innerHTML = FLOW.map(([k, t]) => btn(`data-go="${k}"`, s.screen === k, t)).join('');
     $('path').innerHTML = btn('data-path="plan"', s.path === 'plan', 'On this plan') + btn('data-path="tip"', s.path === 'tip', 'All in shares, on a tip');
     $('events').innerHTML = EVENTS().map(([k, t]) => btn(`data-ev="${k}"`, s.screen === 'moment' && s.moId === k, t, '', !goalReady() || (s.path === 'tip' && ((k !== 'dip' && k !== 'rally') || !(s.g.start + s.g.sip))))).join('');
-    $('trace').innerHTML = (s.screen === 'moment' ? s.mo.trace : TRACES[s.screen]).map(([w, t]) => `<li><b class="${w}">${w}</b><span>${M.esc(t)}</span></li>`).join('');
+    $('mode').innerHTML = live.on ? `<b>Live AI model: on.</b> It reads what you type and writes the updates. This demo uses Google’s free Gemini service, and Google may read and use what you type, so use made-up details. ${live.last}` : '<b>Live AI model: off.</b> Fixed rules read what you type, and the messages are pre-written.';
+    const seen = s.screen === 'goal' && s.words && Object.entries({ price: 'the price', months: 'the date', start: 'the savings', sip: 'the monthly amount' }).filter(([n]) => s.words[n]).map(([n, l]) => `“${s.words[n]}” as ${l}`).join(', ');
+    $('trace').innerHTML = (s.screen === 'moment' ? s.mo.trace : seen ? [['AI', `Read ${seen}`], ...TRACES.goal.slice(1)] : TRACES[s.screen]).map(([w, t]) => `<li><b class="${w}">${w}</b><span>${M.esc(t)}</span></li>`).join('');
     $('lock').hidden = !w && s.screen !== 'tip';
     if (s.screen === 'tip') $('lock').innerHTML = `<h2>Try another message</h2><div class="btns">${TIPS.map((t, i) => btn(`data-tip="${i}"`, s.tip === t, M.esc(t))).join('')}</div>`;
-    if (w) $('lock').innerHTML = `<h2>The number lock</h2><p class="small">The AI writes the sentence but may not write a number. It leaves a name, and the engine fills it in.</p><p class="draft" lang="${s.lang}">${M.esc(w.draft).replace(/\{(\w+)\}/g, '<b>{$1}</b>')}</p><p class="${w.ok ? 'pass' : 'stop'}"><b>${w.ok ? 'Passed.' : 'Blocked.'}</b> ${w.ok ? `The engine filled in ${w.filled} ${w.filled === 1 ? 'number' : 'numbers'}.` : `${M.esc(w.problem)}. The phone shows a fixed sentence instead.`}</p><button data-slip="1" aria-pressed="${s.slip}">${s.slip ? 'Put the correct draft back' : 'Make the AI write a wrong number'}</button>`;
+    if (w && w.wait) $('lock').innerHTML = '<h2>The number lock</h2><p class="small">The live model is writing. It can see names such as {money1}, but not the numbers.</p>';
+    else if (w) $('lock').innerHTML = `<h2>The number lock</h2><p class="small">The AI writes the sentence but may not write a number. It leaves a name, and the engine fills it in.</p><p class="draft" lang="${s.lang}">${M.esc(w.draft).replace(/\{(\w+)\}/g, '<b>{$1}</b>')}</p><p class="${w.ok ? 'pass' : 'stop'}"><b>${w.ok ? 'Passed.' : 'Blocked.'}</b> ${w.ok ? `The engine filled in ${w.filled} ${w.filled === 1 ? 'number' : 'numbers'}.` : `${M.esc(w.problem)}. The phone shows a fixed sentence instead.`}</p><button data-slip="1" aria-pressed="${s.slip}">${s.slip ? 'Put the correct draft back' : 'Make the AI write a wrong number'}</button>`;
   }
   // Typing updates the plan without redrawing the boxes, so the cursor stays put
   function typed(e) {
     const id = e.target.id; if (id === 'say') { s.text = e.target.value; return; } if (id === 'tiptext') { s.tip = e.target.value; return; }
-    if (!/^f-/.test(id)) return; const k = id.slice(2), v = num(e.target.value); s.g[k] = k === 'infl' ? (v == null ? null : Math.min(30, v) / 100) : v; s.who = null; s.pick = null; e.target.classList.toggle('need', v == null); plan();
+    if (!/^f-/.test(id)) return; const k = id.slice(2), v = num(e.target.value); s.g[k] = k === 'infl' ? (v == null ? null : Math.min(30, v) / 100) : v; s.words = null; s.who = null; s.pick = null; e.target.classList.toggle('need', v == null); plan();
     const t = document.createElement('div'); t.innerHTML = M.screens[s.screen](p, a, s); for (const q of ['.say', '.warn, .body > p.m']) { const x = document.querySelector('#phone ' + q), y = t.querySelector(q); if (x && y) { x.innerHTML = y.innerHTML; x.className = y.className; } }
     document.querySelector('.ph .foot .btn').disabled = s.screen === 'goal' ? !goalReady() : !goalReady() || !youReady();
   }
   function go(k) {
     if (k !== 'goal' && !goalReady()) k = 'goal'; else if (!['goal', 'about'].includes(k) && !youReady()) k = 'about';
-    Object.assign(s, { ok: false, ans: null, adviser: false, screen: k }); if (k !== 'done') s.mo = null; if (k !== 'goal') { s.note = ''; s.ask = []; } draw();
+    Object.assign(s, { ok: false, ans: null, adviser: false, screen: k }); if (k !== 'done') s.mo = null; if (k !== 'goal') { s.note = ''; s.ask = []; } draw(); if (k === 'tip' && live.on) check();
   }
-  function fire(id) { if (!youReady()) return go('about'); const all = M.moments(a, s.path); s.mo = all[id]; Object.assign(s, { moId: id, opt: 0, ok: false, ans: null, month: Math.min(s.mo.m, a.T - 1), screen: 'moment' }); draw(); }
-  function read() {
-    const r = M.readGoal(s.text), f = r.fields, it = f.item || (r.goal ? 'goal' : null);
+  function fire(id) { if (!youReady()) return go('about'); for (const k in live.drafts) if (live.drafts[k] === false) delete live.drafts[k];          // try again after a failure
+    const all = M.moments(a, s.path); s.mo = all[id]; Object.assign(s, { moId: id, opt: 0, ok: false, ans: null, month: Math.min(s.mo.m, a.T - 1), screen: 'moment' }); draw(); }
+  async function read() {
+    const mine = ++job, text = s.text.slice(0, 500); let r = null;
+    if (live.on && text.trim()) { s.busy = 'goal'; draw(true); r = await ask({ task: 'goal', text }, 13000); if (mine !== job) return; s.busy = ''; }      // something else was tapped meanwhile
+    s.words = r && r.words; r = r || M.readGoal(text); const f = r.fields, it = f.item || (r.goal ? 'goal' : null);
     s.who = null; s.pick = null;
     s.g = { name: null, item: it || 'goal', price: f.price ?? null, months: f.months ?? null, start: f.start ?? null, sip: f.sip ?? null, income: f.income ?? null, varies: null, fund: null, fixed: null, spare: null, infl: M.ITEMS[it || 'goal'].rise };
     s.ask = r.ask; const need = { price: ['price', 'दाम'], months: ['date', 'तारीख'], start: ['savings so far', 'अब तक की बचत'], sip: ['monthly amount', 'हर महीने की रकम'] }, list = r.ask.map(k => need[k][s.lang === 'hi' ? 1 : 0]);
@@ -77,6 +96,11 @@
       : !r.goal ? T("We couldn't find a goal in that. Tell us what you want, what it costs and when you need it.", 'इसमें हमें कोई लक्ष्य नहीं मिला। बताएँ कि क्या चाहिए, कितने का है और कब तक।')
         : list.length ? T(`We didn't catch your ${list.join(list.length === 2 ? ' and ' : ', ')}. Please fill it in.`, `यह समझ नहीं आया: ${list.join(', ')}। कृपया भरें।`) : '';
     plan(); draw();
+  }
+  async function check() {
+    const mine = ++job, text = s.tip.slice(0, 500);
+    if (live.on && text.trim() && !live.tips[text]) { s.busy = 'tip'; draw(true); const r = await ask({ task: 'tip', text }, 13000); if (mine !== job) return; s.busy = ''; if (r) live.tips[text] = r; }
+    draw(true);
   }
   function listen() {
     const R = window.SpeechRecognition || window.webkitSpeechRecognition, say = t => { s.note = t; s.ask = ['x']; draw(); };
@@ -88,10 +112,10 @@
   const PREV = { about: 'goal', check: 'about', choose: 'check', start: 'choose', tip: 'home', moment: 'home' };
   document.addEventListener('input', typed);
   document.addEventListener('click', e => {
-    const b = e.target.closest('button,input[type=checkbox]'); if (!b || b.disabled) return; const d = b.dataset;
-    if (d.who) { const x = PEOPLE[d.who]; Object.assign(s, { who: d.who, text: x.text, g: { ...x.g }, pick: null, note: '', ask: [], path: 'plan', slip: false }); plan(); return go('goal'); }
+    const b = e.target.closest('button,input[type=checkbox]'); if (!b || b.disabled) return; const d = b.dataset; if (d.act !== 'lang') { job++; s.busy = ''; }
+    if (d.who) { const x = PEOPLE[d.who]; Object.assign(s, { who: d.who, text: x.text, g: { ...x.g }, pick: null, note: '', ask: [], words: null, path: 'plan', slip: false }); plan(); return go('goal'); }
     if (d.go) return go(d.go);
-    if (d.tip) { s.tip = TIPS[d.tip]; return draw(true); }
+    if (d.tip) { s.tip = TIPS[d.tip]; return check(); }
     if (d.slip) { s.slip = !s.slip; return draw(true); }
     if (d.path) { s.path = d.path; return s.screen === 'moment' ? fire(s.path === 'tip' && !['dip', 'rally'].includes(s.moId) ? 'rally' : s.moId) : draw(true); }
     if (d.ev) return fire(d.ev);
@@ -104,7 +128,8 @@
     else if (['varies', 'fund', 'fixed'].includes(act)) { s.g[act] = v === '1'; s.who = null; s.pick = null; plan(); draw(true); }
     else if (act === 'approve') { s.screen = 'done'; draw(); } else if (act === 'begin') { s.mo = null; s.screen = 'done'; draw(); }
     else if (act === 'adviser') { s.mo = null; s.adviser = true; s.screen = 'done'; draw(); }
-    else if (act === 'parse') read(); else if (act === 'mic') listen(); else if (act === 'readtip') draw(true);
+    else if (act === 'parse') read(); else if (act === 'mic') listen(); else if (act === 'readtip') check();
   });
   plan(); draw();
+  if (/^http/.test(location.protocol)) fetch('api/ai').then(r => r.ok ? r.json() : null).then(x => { if (x && x.live) { live.on = true; draw(true); } }).catch(() => {});
 }

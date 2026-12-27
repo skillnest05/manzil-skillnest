@@ -128,10 +128,10 @@ footer a{color:#fff;font-weight:650;text-underline-offset:3px}footer a:focus-vis
   </div>
   <div id="phone"></div>
   <div class="side" id="right">
-    <section><h2>Who did what</h2><ul id="trace"></ul></section>
+    <section><h2>Who did what</h2><p id="mode" class="small"></p><ul id="trace"></ul></section>
     <section id="lock" hidden></section>
     <section><h2>Screens</h2><div id="flow" class="two"></div></section>
-    <section><h2>About this prototype</h2><p class="small">The allocation engine, the reader and the number lock are real code running in your browser. The reader is a small set of rules standing in for a language model. Prices, news and RBI updates are examples. Voice uses your browser's own speech service, where there is one.</p><p class="small">We assume 3% a year for savings and 7% for debt funds. Nothing here is investment advice.</p></section>
+    <section><h2>About this prototype</h2><p class="small">The allocation engine, the backup reader and the number lock are real code running in your browser. When the live AI model (Google’s Gemini) is on, it reads goals and tips and writes the updates. When it's off or slow, fixed rules and pre-written messages take its place. Prices, news and RBI updates are examples. Voice uses your browser's own speech service, where there is one.</p><p class="small">We assume 3% a year for savings and 7% for debt funds. Nothing here is investment advice.</p></section>
   </div>
   <footer><span>Made by <a href="https://skillnest-beige.vercel.app" target="_blank" rel="noopener">SKILLNEST</a></span><span>Student concept for PMx 2027. Not an official Groww product.</span></footer>
 </div>
@@ -461,7 +461,7 @@ footer a{color:#fff;font-weight:650;text-underline-offset:3px}footer a:focus-vis
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* Reads a goal or a tip typed in everyday English, Hinglish or Hindi, and checks every number before it is shown.
-   This is a small rule-based reader that stands in for the language model, so the demo runs without a server. */
+   This is the rule-based backup. When the live model in api/ai.js is on, it does the reading and these rules step in only if it fails. */
 (function (root) {
   const N = { ek: 1, one: 1, a: 1, do: 2, two: 2, teen: 3, three: 3, char: 4, chaar: 4, four: 4, paanch: 5, panch: 5, five: 5, chhe: 6, che: 6, six: 6, saat: 7, seven: 7, aath: 8, eight: 8, nau: 9, nine: 9, das: 10, ten: 10, twelve: 12, barah: 12, bees: 20, twenty: 20, tees: 30, chalis: 40, pachas: 50, pachaas: 50, fifty: 50, dedh: 1.5, dhai: 2.5, adhai: 2.5,
     'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पाँच': 5, 'पांच': 5, 'छह': 6, 'छः': 6, 'सात': 7, 'आठ': 8, 'नौ': 9, 'दस': 10, 'बारह': 12, 'बीस': 20, 'तीस': 30, 'चालीस': 40, 'पचास': 50, 'डेढ़': 1.5, 'ढाई': 2.5 };
@@ -529,15 +529,27 @@ footer a{color:#fff;font-weight:650;text-underline-offset:3px}footer a:focus-vis
     return { claim, flags };
   }
 
-  /* The number lock. The writer may only use {names}; the engine fills them in.
-     Any other digit, or a name the engine doesn't know, blocks the whole message and a fixed sentence is shown instead. */
-  function fill(draft, facts, fallback) {
-    const loose = draft.replace(/\{\w+\}/g, '').match(/\d[\d,.]*/g) || [], unknown = (draft.match(/\{(\w+)\}/g) || []).map(x => x.slice(1, -1)).filter(k => !(k in facts));
-    const put = s => s.replace(/\{(\w+)\}/g, (_, k) => facts[k]), ok = !loose.length && !unknown.length;
-    return { ok, text: put(ok ? draft : fallback), problem: ok ? null : loose.length ? `It wrote ${loose.join(', ')} itself` : `It used {${unknown[0]}}, which the engine never gave it` };
+  // Swaps every number in a sentence for a name such as {money1}, so the writer never sees one
+  function mask(t) {
+    const facts = {}, count = {}, kinds = [['money', /₹[\d,]+/y], ['percent', /\d+(?:\.\d+)?%/y], ['date', /(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|[\u0900-\u097f]+) 20\d\d/y], ['points', /\d+(?:\.\d+)? (?:points|अंक)/y], ['time', /\d+ (?:months?|महीने|महीना)/y], ['number', /\d+(?:\.\d+)?/y]];
+    let draft = '', filled = 0;
+    for (let i = 0; i < t.length;) { let hit = null; const edge = i === 0 || !/[\p{L}\p{M}]/u.test(t[i - 1]); if (/[₹\d]/.test(t[i]) || (edge && /[\p{L}]/u.test(t[i]))) for (const [n, r] of kinds) { r.lastIndex = i; const m = r.exec(t); if (m) { hit = [n, m[0]]; break; } } if (hit) { count[hit[0]] = (count[hit[0]] || 0) + 1; const id = hit[0] + count[hit[0]]; facts[id] = hit[1]; draft += `{${id}}`; filled++; i += hit[1].length; } else draft += t[i++]; }
+    return { draft, facts, filled };
   }
 
-  const api = { readGoal, readTip, fill };
+  /* The number lock. The writer may only use {names}; the engine fills them in.
+     Any other digit, or a name the engine doesn't know, blocks the whole message and a fixed sentence is shown instead.
+     A live model's draft is also held against the source it was given: no number in words, no name left out, no rambling. */
+  const SPELT = 'two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|lakhs?|crores?|per ?cent|double[ds]?|twice|triple[ds]?|half|quarter|दो|तीन|चार|पाँच|पांच|छह|छः|सात|आठ|नौ|दस|बारह|पंद्रह|बीस|पच्चीस|तीस|चालीस|पचास|सौ|हज़ार|हजार|लाख|करोड़|प्रतिशत|फ़ीसदी|फीसदी|दोगुना|दोगुने|आधा|आधे|आधी';
+  function fill(draft, facts, fallback, source) {
+    const names = t => (t.match(/\{(\w+)\}/g) || []).map(x => x.slice(1, -1)), bare = t => t.normalize('NFC').replace(/\{\w+\}/g, ' '), spelt = t => bare(t).toLowerCase().match(rx(L + '(?:' + SPELT.normalize('NFC') + ')' + Rt, 'gu')) || [];
+    const digits = /[₹$]? ?\p{Nd}(?:[\p{Nd},.]*\p{Nd})?%?/gu, loose = (bare(draft).match(digits) || []).map(x => x.trim()), unknown = names(draft).filter(k => !(k in facts)); let left = [], long = false;
+    if (source) { const had = spelt(source); loose.push(...spelt(draft).filter(w => !had.includes(w)), ...(bare(draft).replace(digits, '').match(/[₹$%]/g) || [])); left = names(source).filter(k => !names(draft).includes(k)); long = !draft.trim() || draft.length > source.length * 1.5 + 60 || /[{}<>]/.test(bare(draft)); }
+    const put = s => s.replace(/\{(\w+)\}/g, (_, k) => facts[k]), ok = !loose.length && !unknown.length && !left.length && !long;
+    return { ok, text: put(ok ? draft : fallback), problem: ok ? null : loose.length ? `It wrote ${loose.join(', ')} itself` : unknown.length ? `It used {${unknown[0]}}, which the engine never gave it` : left.length ? `It left out {${left[0]}}` : 'It did not keep to the update it was given' };
+  }
+
+  const api = { readGoal, readTip, mask, fill };
   if (typeof module !== 'undefined') module.exports = api; else Object.assign(root.Manzil, api);
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -603,13 +615,13 @@ footer a{color:#fff;font-weight:650;text-underline-offset:3px}footer a:focus-vis
   const S = {
     goal(p, a, s) {
       const g = s.still ? p.g : s.g, t = pick(s), ask = s.ask || [];
-      const f = (k, v, w) => s.still ? `<b>${v}</b>` : `<input id="f-${k}" inputmode="numeric" aria-label="${w}" value="${g[k] == null ? '' : k === 'months' ? g[k] : inr(g[k]).slice(1)}" placeholder="${t('Needed', 'भरें')}" ${g[k] == null ? 'class="need"' : ''}>`;
+      const f = (k, v, w) => s.still ? `<b>${v}</b>` : `<input id="f-${k}" inputmode="numeric" aria-label="${w}" value="${g[k] == null ? '' : k === 'months' ? g[k] : inr(g[k]).slice(1)}" placeholder="${t('Needed', 'भरें')}" ${s.busy ? 'readonly' : ''} ${g[k] == null ? 'class="need"' : ''}>`;
       const blank = ['price', 'months', 'start', 'sip'].some(k => g[k] == null), range = g.months != null && (g.months < 6 || g.months > 36);
       const note = range ? t('Manzil plans goals that are 6 to 36 months away. Please change the months.', 'मंज़िल 6 से 36 महीने दूर के लक्ष्यों के लिए है। कृपया महीने बदलें।') : s.note || (blank ? t('Some answers are missing. We ask, we never guess.', 'कुछ जानकारी बाकी है। हम अंदाज़ा नहीं लगाते, पूछते हैं।') : t(`Here's what we understood. Tap to fix anything.`, 'हमने यह समझा। कुछ गलत हो तो बदलें।'));
       return shell(bar(s, t('New goal', 'नया लक्ष्य'), false) + `<div class="body">
         <h2>${t('What are you saving for?', 'आप किसके लिए बचत कर रहे हैं?')}</h2>
-        <textarea id="say" rows="3" aria-label="${t('Describe your goal', 'अपना लक्ष्य बताएँ')}">${esc(s.text)}</textarea>
-        <div class="talk"><button class="mic" data-act="mic" aria-label="${t('Speak', 'बोलें')}">${mic}</button><button class="btn alt" data-act="parse">${t('Read my goal', 'मेरा लक्ष्य पढ़ें')}</button></div>
+        <textarea id="say" rows="3" maxlength="500" ${s.busy ? 'readonly' : ''} aria-label="${t('Describe your goal', 'अपना लक्ष्य बताएँ')}">${esc(s.text)}</textarea>
+        <div class="talk"><button class="mic" data-act="mic" aria-label="${t('Speak', 'बोलें')}">${mic}</button><button class="btn alt" data-act="parse" ${s.busy ? 'disabled' : ''}>${s.busy ? t('Reading…', 'पढ़ रहे हैं…') : t('Read my goal', 'मेरा लक्ष्य पढ़ें')}</button></div>
         <p class="m ${range || ask.length || (blank && !s.still) ? 'warn' : ''}">${note}</p>
         <div class="rows">
           <div><span>${t('Goal', 'लक्ष्य')}</span><b class="cap">${esc(name(s, g))}</b></div>
@@ -684,8 +696,8 @@ footer a{color:#fff;font-weight:650;text-underline-offset:3px}footer a:focus-vis
     },
     moment(p, a, s) {
       const x = s.mo, t = pick(s), k = i2(s), hold = x.kind === 'hold', opts = x.options || [], n = Math.min(s.opt || 0, Math.max(0, opts.length - 1)), after = (opts[n] && opts[n].after) || x.after, got = (opts[n] && opts[n].gain) || x.gain, lost = (opts[n] && opts[n].give) || x.give;
-      const same = Math.abs(x.before.savings - after.savings) < .005 && Math.abs(x.before.equity - after.equity) < .005, q = hold || same ? null : question(x, after, s), ready = q ? s.ans === q.yes : s.ok;
-      const gate = q ? `<div class="quiz"><b>${q.q}</b><span class="seg"><button data-act="ans:1" aria-pressed="${s.ans === true}">${t('Yes', 'हाँ')}</button><button data-act="ans:0" aria-pressed="${s.ans === false}">${t('No', 'नहीं')}</button></span>${s.ans != null ? `<small class="${ready ? 'good' : 'bad'}">${ready ? '' : t('Not quite. ', 'ठीक नहीं। ')}${q.why}</small>` : ''}</div>`
+      const same = Math.abs(x.before.savings - after.savings) < .005 && Math.abs(x.before.equity - after.equity) < .005, q = hold || same ? null : question(x, after, s), ready = (q ? s.ans === q.yes : s.ok) && !s.wait;
+      const gate = q ? `<div class="quiz"><b>${q.q}</b><span class="seg"><button data-act="ans:1" aria-pressed="${s.ans === true}">${t('Yes', 'हाँ')}</button><button data-act="ans:0" aria-pressed="${s.ans === false}">${t('No', 'नहीं')}</button></span>${s.ans != null ? `<small class="${s.ans === q.yes ? 'good' : 'bad'}">${s.ans === q.yes ? '' : t('Not quite. ', 'ठीक नहीं। ')}${q.why}</small>` : ''}</div>`
         : `<label class="chk"><input type="checkbox" data-act="ok" ${s.ok ? 'checked' : ''}> ${t("I understand returns aren't guaranteed.", 'मैं समझता/समझती हूँ कि रिटर्न की गारंटी नहीं है।')}</label>`;
       return shell(bar(s, date(s, x.m)) + `<div class="body">
         <span class="tag ${hold ? '' : 'w'}">${hold ? t('Nothing to do', 'कुछ नहीं करना है') : t('Needs your OK', 'आपकी मंज़ूरी चाहिए')}</span>
@@ -696,7 +708,7 @@ footer a{color:#fff;font-weight:650;text-underline-offset:3px}footer a:focus-vis
         hold ? `<button class="btn" data-act="go:home">${t('OK', 'ठीक है')}</button>` : `${gate}<button class="btn" data-act="approve" ${ready ? '' : 'disabled'}>${t('Approve with UPI PIN', 'UPI पिन से मंज़ूरी दें')}</button><button class="btn alt" data-act="go:home">${t('Not now, keep my plan', 'अभी नहीं, प्लान वैसा ही रखें')}</button>`);
     },
     tip(p, a, s) {
-      const t = pick(s), r = M.readTip(s.tip), c = r.claim, x = M.tipCheck(a, Math.min(s.month || Math.round(a.T / 2), a.T - 1), c, s.path), top = Math.max(x.up, x.target, x.plan), it = esc(name(s, a.g));
+      const t = pick(s), r = s.heard || M.readTip(s.tip), c = r.claim, x = M.tipCheck(a, Math.min(s.month || Math.round(a.T / 2), a.T - 1), c, s.path), top = Math.max(x.up, x.target, x.plan), it = esc(name(s, a.g));
       const row = (l, v, col) => `<div><span>${l}</span><b>${inr(v)}</b><em style="background:${col};width:${Math.min(100, v / top * 100)}%"></em></div>`, base = row(t(`Price in ${when(a.T)}`, `${hwhen(a.T)} में दाम`), x.target, '#0d1f1a') + row(t('Your plan now', 'आपका प्लान'), x.plan, '#00a37a');
       const gap = v => Math.max(0, x.target - v), miss = v => gap(v) > 0 ? t(`${inr(gap(v))} short`, `${inr(gap(v))} कम`) : t('still enough', 'फिर भी काफ़ी');
       const R = {
@@ -722,8 +734,8 @@ footer a{color:#fff;font-weight:650;text-underline-offset:3px}footer a:focus-vis
       const flags = r.flags.map(f => `<span class="tag w">${f === 'promise' ? t('It promises a return. No one can', 'यह रिटर्न का वादा करता है। कोई नहीं कर सकता') : t('It rushes you', 'यह जल्दबाज़ी कराता है')}</span>`).join(' ');
       return shell(bar(s, t('Check a tip', 'सलाह जाँचें')) + `<div class="body">
         <h2>${t('Is this tip good for your goal?', 'क्या यह सलाह आपके लक्ष्य के लिए ठीक है?')}</h2>
-        ${s.still ? `<p class="bubble">${esc(s.tip)}</p>` : `<textarea id="tiptext" class="bubble" rows="3" aria-label="${t('Paste the message', 'मैसेज पेस्ट करें')}">${esc(s.tip)}</textarea><button class="btn alt thin" data-act="readtip">${t('Check this message', 'यह मैसेज जाँचें')}</button>`}
-        ${flags ? `<div>${flags}</div>` : ''}<p class="m">${R[0]}</p><div class="range">${R[1]}</div><p class="say">${R[2]}</p>
+        ${s.still ? `<p class="bubble">${esc(s.tip)}</p>` : `<textarea id="tiptext" class="bubble" rows="3" maxlength="500" ${s.busy ? 'readonly' : ''} aria-label="${t('Paste the message', 'मैसेज पेस्ट करें')}">${esc(s.tip)}</textarea><button class="btn alt thin" data-act="readtip" ${s.busy ? 'disabled' : ''}>${s.busy ? t('Reading…', 'पढ़ रहे हैं…') : t('Check this message', 'यह मैसेज जाँचें')}</button>`}
+        ${s.busy ? '' : `${flags ? `<div>${flags}</div>` : ''}<p class="m">${R[0]}</p><div class="range">${R[1]}</div><p class="say">${R[2]}</p>`}
         <p class="s">${t('No one can know what markets will do. Rises and falls here are examples, not forecasts.', 'बाज़ार क्या करेगा, कोई नहीं जानता। यहाँ के आँकड़े उदाहरण हैं, भविष्यवाणी नहीं।')}</p></div>`,
         `<button class="btn" data-act="go:home">${t('Keep my plan', 'मेरा प्लान रखें')}</button><button class="btn alt" data-act="adviser">${t('Talk to a registered adviser', 'रजिस्टर्ड सलाहकार से बात करें')}</button>`);
     },
@@ -768,21 +780,34 @@ footer a{color:#fff;font-weight:650;text-underline-offset:3px}footer a:focus-vis
   const youReady = () => s.g.income > 0 && ['varies', 'fund', 'fixed'].every(k => s.g[k] != null);
   function plan() { if (!goalReady()) return; const g = { ...s.g, months: Math.round(s.g.months), income: s.g.income || 35000, spare: s.g.spare || 0, infl: s.g.infl == null ? .05 : s.g.infl }; p = M.buildPlan(g); a = M.activate(p, p.find(s.pick) ? s.pick : p.best); s.month = Math.max(1, Math.round(a.T / 2)); }
 
+  /* The live model, when the site has a key for it. Everything below still works without it */
+  const live = { on: false, last: '', drafts: {}, tips: {} }; let job = 0;
+  async function ask(body, ms) {
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), ms), from = performance.now();
+    try { const r = await fetch('api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: stop.signal }); if (!r.ok) throw new Error(r.status); const out = await r.json(); live.last = `Its last answer took ${((performance.now() - from) / 1000).toFixed(1)} seconds.`; return out; }
+    catch (e) { live.last = 'It didn’t answer just now, so the fixed rules took over.'; return null; } finally { clearTimeout(t); }
+  }
+  async function rewrite(key, draft) {
+    live.drafts[key] = null;                                                                            // asked, no answer yet
+    const r = await ask({ task: 'write', lang: s.lang, draft }, 9000); live.drafts[key] = (r && r.message) || false; if (s.screen === 'moment') draw(true);
+  }
+
   // The writer's draft has names where the numbers go. The number lock fills them in, or blocks the draft
   function write(x) {
-    const k = s.lang === 'hi' ? 1 : 0, facts = {}, count = {}, kinds = [['money', /₹[\d,]+/y], ['percent', /\d+(?:\.\d+)?%/y], ['date', /(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|[\u0900-\u097f]+) 20\d\d/y], ['points', /\d+(?:\.\d+)? (?:points|अंक)/y], ['time', /\d+ (?:months?|महीने|महीना)/y], ['number', /\d+(?:\.\d+)?/y]];
-    let draft = '', t = x.text[k];
-    for (let i = 0; i < t.length;) { let hit = null; const edge = i === 0 || !/[\p{L}\p{M}]/u.test(t[i - 1]); if (/[₹\d]/.test(t[i]) || (edge && /[\p{L}]/u.test(t[i]))) for (const [n, r] of kinds) { r.lastIndex = i; const m = r.exec(t); if (m) { hit = [n, m[0]]; break; } } if (hit) { count[hit[0]] = (count[hit[0]] || 0) + 1; const id = hit[0] + count[hit[0]]; facts[id] = hit[1]; draft += `{${id}}`; i += hit[1].length; } else draft += t[i++]; }
+    const k = s.lang === 'hi' ? 1 : 0, { draft: source, facts, filled } = M.mask(x.text[k]), key = s.lang + source;
+    if (live.on && live.drafts[key] === undefined) rewrite(key, source);
+    const said = live.on && live.drafts[key], wait = live.on && said === null; let draft = said || source;
     if (s.slip) { const id = Object.keys(facts).find(n => /^money/.test(n)) || Object.keys(facts)[0]; if (id) { const wrong = /^money/.test(id) ? M.inr(num(facts[id]) * 1.1) : '12%'; draft = draft.replace(`{${id}}`, wrong); } else draft += ' 12%'; }
     Object.assign(facts, { when: k ? M.hwhen(a.T) : M.when(a.T), price: M.inr(x.target || a.target), reach: M.inr(x.locked || (x.kind === 'hold' && x.end) || a.steady.end) });
     const safe = k ? 'आपके लक्ष्य पर असर डालने वाला एक बदलाव हुआ है। {when} में दाम: {price}। अभी के प्लान से: {reach}। नीचे देखें कि आप क्या कर सकते हैं।' : 'Something changed that affects your goal. Price in {when}: {price}. Your plan reaches: {reach}. See below for what you can do.';
-    return { draft, filled: Object.values(count).reduce((x, y) => x + y, 0), ...M.fill(draft, facts, safe) };
+    return { draft, wait, filled, ...M.fill(draft, facts, said && !s.slip ? source : safe, said ? source : undefined) };
   }
 
   const btn = (attr, on, label, note = '', off = false) => `<button ${attr} aria-pressed="${on}" ${off ? 'disabled' : ''}>${label}${note ? `<small>${note}</small>` : ''}</button>`;
   function draw(keep) {
     const body = document.querySelector('.ph .body'), top = keep && body ? body.scrollTop : 0, el = document.activeElement, mark = el && el.closest('#phone') && (el.dataset.act ? `[data-act="${el.dataset.act}"]` : el.id && '#' + el.id);
-    let w = null; if (s.screen === 'moment') { w = write(s.mo); s.shown = w.text; }
+    let w = null; if (s.screen === 'moment') { w = write(s.mo); s.wait = w.wait; s.shown = w.wait ? T('Writing this for you…', 'आपके लिए लिख रहे हैं…') : w.text; }
+    s.heard = (live.on && live.tips[s.tip]) || null;
     $('phone').innerHTML = M.screens[s.screen](p, a, s); $('phone').lang = s.lang;
     if (s.screen === 'about' && !youReady()) document.querySelector('.ph .foot .btn').disabled = true;
     if (keep) document.querySelector('.ph .body').scrollTop = top;
@@ -791,25 +816,31 @@ footer a{color:#fff;font-weight:650;text-underline-offset:3px}footer a:focus-vis
     $('flow').innerHTML = FLOW.map(([k, t]) => btn(`data-go="${k}"`, s.screen === k, t)).join('');
     $('path').innerHTML = btn('data-path="plan"', s.path === 'plan', 'On this plan') + btn('data-path="tip"', s.path === 'tip', 'All in shares, on a tip');
     $('events').innerHTML = EVENTS().map(([k, t]) => btn(`data-ev="${k}"`, s.screen === 'moment' && s.moId === k, t, '', !goalReady() || (s.path === 'tip' && ((k !== 'dip' && k !== 'rally') || !(s.g.start + s.g.sip))))).join('');
-    $('trace').innerHTML = (s.screen === 'moment' ? s.mo.trace : TRACES[s.screen]).map(([w, t]) => `<li><b class="${w}">${w}</b><span>${M.esc(t)}</span></li>`).join('');
+    $('mode').innerHTML = live.on ? `<b>Live AI model: on.</b> It reads what you type and writes the updates. This demo uses Google’s free Gemini service, and Google may read and use what you type, so use made-up details. ${live.last}` : '<b>Live AI model: off.</b> Fixed rules read what you type, and the messages are pre-written.';
+    const seen = s.screen === 'goal' && s.words && Object.entries({ price: 'the price', months: 'the date', start: 'the savings', sip: 'the monthly amount' }).filter(([n]) => s.words[n]).map(([n, l]) => `“${s.words[n]}” as ${l}`).join(', ');
+    $('trace').innerHTML = (s.screen === 'moment' ? s.mo.trace : seen ? [['AI', `Read ${seen}`], ...TRACES.goal.slice(1)] : TRACES[s.screen]).map(([w, t]) => `<li><b class="${w}">${w}</b><span>${M.esc(t)}</span></li>`).join('');
     $('lock').hidden = !w && s.screen !== 'tip';
     if (s.screen === 'tip') $('lock').innerHTML = `<h2>Try another message</h2><div class="btns">${TIPS.map((t, i) => btn(`data-tip="${i}"`, s.tip === t, M.esc(t))).join('')}</div>`;
-    if (w) $('lock').innerHTML = `<h2>The number lock</h2><p class="small">The AI writes the sentence but may not write a number. It leaves a name, and the engine fills it in.</p><p class="draft" lang="${s.lang}">${M.esc(w.draft).replace(/\{(\w+)\}/g, '<b>{$1}</b>')}</p><p class="${w.ok ? 'pass' : 'stop'}"><b>${w.ok ? 'Passed.' : 'Blocked.'}</b> ${w.ok ? `The engine filled in ${w.filled} ${w.filled === 1 ? 'number' : 'numbers'}.` : `${M.esc(w.problem)}. The phone shows a fixed sentence instead.`}</p><button data-slip="1" aria-pressed="${s.slip}">${s.slip ? 'Put the correct draft back' : 'Make the AI write a wrong number'}</button>`;
+    if (w && w.wait) $('lock').innerHTML = '<h2>The number lock</h2><p class="small">The live model is writing. It can see names such as {money1}, but not the numbers.</p>';
+    else if (w) $('lock').innerHTML = `<h2>The number lock</h2><p class="small">The AI writes the sentence but may not write a number. It leaves a name, and the engine fills it in.</p><p class="draft" lang="${s.lang}">${M.esc(w.draft).replace(/\{(\w+)\}/g, '<b>{$1}</b>')}</p><p class="${w.ok ? 'pass' : 'stop'}"><b>${w.ok ? 'Passed.' : 'Blocked.'}</b> ${w.ok ? `The engine filled in ${w.filled} ${w.filled === 1 ? 'number' : 'numbers'}.` : `${M.esc(w.problem)}. The phone shows a fixed sentence instead.`}</p><button data-slip="1" aria-pressed="${s.slip}">${s.slip ? 'Put the correct draft back' : 'Make the AI write a wrong number'}</button>`;
   }
   // Typing updates the plan without redrawing the boxes, so the cursor stays put
   function typed(e) {
     const id = e.target.id; if (id === 'say') { s.text = e.target.value; return; } if (id === 'tiptext') { s.tip = e.target.value; return; }
-    if (!/^f-/.test(id)) return; const k = id.slice(2), v = num(e.target.value); s.g[k] = k === 'infl' ? (v == null ? null : Math.min(30, v) / 100) : v; s.who = null; s.pick = null; e.target.classList.toggle('need', v == null); plan();
+    if (!/^f-/.test(id)) return; const k = id.slice(2), v = num(e.target.value); s.g[k] = k === 'infl' ? (v == null ? null : Math.min(30, v) / 100) : v; s.words = null; s.who = null; s.pick = null; e.target.classList.toggle('need', v == null); plan();
     const t = document.createElement('div'); t.innerHTML = M.screens[s.screen](p, a, s); for (const q of ['.say', '.warn, .body > p.m']) { const x = document.querySelector('#phone ' + q), y = t.querySelector(q); if (x && y) { x.innerHTML = y.innerHTML; x.className = y.className; } }
     document.querySelector('.ph .foot .btn').disabled = s.screen === 'goal' ? !goalReady() : !goalReady() || !youReady();
   }
   function go(k) {
     if (k !== 'goal' && !goalReady()) k = 'goal'; else if (!['goal', 'about'].includes(k) && !youReady()) k = 'about';
-    Object.assign(s, { ok: false, ans: null, adviser: false, screen: k }); if (k !== 'done') s.mo = null; if (k !== 'goal') { s.note = ''; s.ask = []; } draw();
+    Object.assign(s, { ok: false, ans: null, adviser: false, screen: k }); if (k !== 'done') s.mo = null; if (k !== 'goal') { s.note = ''; s.ask = []; } draw(); if (k === 'tip' && live.on) check();
   }
-  function fire(id) { if (!youReady()) return go('about'); const all = M.moments(a, s.path); s.mo = all[id]; Object.assign(s, { moId: id, opt: 0, ok: false, ans: null, month: Math.min(s.mo.m, a.T - 1), screen: 'moment' }); draw(); }
-  function read() {
-    const r = M.readGoal(s.text), f = r.fields, it = f.item || (r.goal ? 'goal' : null);
+  function fire(id) { if (!youReady()) return go('about'); for (const k in live.drafts) if (live.drafts[k] === false) delete live.drafts[k];          // try again after a failure
+    const all = M.moments(a, s.path); s.mo = all[id]; Object.assign(s, { moId: id, opt: 0, ok: false, ans: null, month: Math.min(s.mo.m, a.T - 1), screen: 'moment' }); draw(); }
+  async function read() {
+    const mine = ++job, text = s.text.slice(0, 500); let r = null;
+    if (live.on && text.trim()) { s.busy = 'goal'; draw(true); r = await ask({ task: 'goal', text }, 13000); if (mine !== job) return; s.busy = ''; }      // something else was tapped meanwhile
+    s.words = r && r.words; r = r || M.readGoal(text); const f = r.fields, it = f.item || (r.goal ? 'goal' : null);
     s.who = null; s.pick = null;
     s.g = { name: null, item: it || 'goal', price: f.price ?? null, months: f.months ?? null, start: f.start ?? null, sip: f.sip ?? null, income: f.income ?? null, varies: null, fund: null, fixed: null, spare: null, infl: M.ITEMS[it || 'goal'].rise };
     s.ask = r.ask; const need = { price: ['price', 'दाम'], months: ['date', 'तारीख'], start: ['savings so far', 'अब तक की बचत'], sip: ['monthly amount', 'हर महीने की रकम'] }, list = r.ask.map(k => need[k][s.lang === 'hi' ? 1 : 0]);
@@ -817,6 +848,11 @@ footer a{color:#fff;font-weight:650;text-underline-offset:3px}footer a:focus-vis
       : !r.goal ? T("We couldn't find a goal in that. Tell us what you want, what it costs and when you need it.", 'इसमें हमें कोई लक्ष्य नहीं मिला। बताएँ कि क्या चाहिए, कितने का है और कब तक।')
         : list.length ? T(`We didn't catch your ${list.join(list.length === 2 ? ' and ' : ', ')}. Please fill it in.`, `यह समझ नहीं आया: ${list.join(', ')}। कृपया भरें।`) : '';
     plan(); draw();
+  }
+  async function check() {
+    const mine = ++job, text = s.tip.slice(0, 500);
+    if (live.on && text.trim() && !live.tips[text]) { s.busy = 'tip'; draw(true); const r = await ask({ task: 'tip', text }, 13000); if (mine !== job) return; s.busy = ''; if (r) live.tips[text] = r; }
+    draw(true);
   }
   function listen() {
     const R = window.SpeechRecognition || window.webkitSpeechRecognition, say = t => { s.note = t; s.ask = ['x']; draw(); };
@@ -828,10 +864,10 @@ footer a{color:#fff;font-weight:650;text-underline-offset:3px}footer a:focus-vis
   const PREV = { about: 'goal', check: 'about', choose: 'check', start: 'choose', tip: 'home', moment: 'home' };
   document.addEventListener('input', typed);
   document.addEventListener('click', e => {
-    const b = e.target.closest('button,input[type=checkbox]'); if (!b || b.disabled) return; const d = b.dataset;
-    if (d.who) { const x = PEOPLE[d.who]; Object.assign(s, { who: d.who, text: x.text, g: { ...x.g }, pick: null, note: '', ask: [], path: 'plan', slip: false }); plan(); return go('goal'); }
+    const b = e.target.closest('button,input[type=checkbox]'); if (!b || b.disabled) return; const d = b.dataset; if (d.act !== 'lang') { job++; s.busy = ''; }
+    if (d.who) { const x = PEOPLE[d.who]; Object.assign(s, { who: d.who, text: x.text, g: { ...x.g }, pick: null, note: '', ask: [], words: null, path: 'plan', slip: false }); plan(); return go('goal'); }
     if (d.go) return go(d.go);
-    if (d.tip) { s.tip = TIPS[d.tip]; return draw(true); }
+    if (d.tip) { s.tip = TIPS[d.tip]; return check(); }
     if (d.slip) { s.slip = !s.slip; return draw(true); }
     if (d.path) { s.path = d.path; return s.screen === 'moment' ? fire(s.path === 'tip' && !['dip', 'rally'].includes(s.moId) ? 'rally' : s.moId) : draw(true); }
     if (d.ev) return fire(d.ev);
@@ -844,9 +880,10 @@ footer a{color:#fff;font-weight:650;text-underline-offset:3px}footer a:focus-vis
     else if (['varies', 'fund', 'fixed'].includes(act)) { s.g[act] = v === '1'; s.who = null; s.pick = null; plan(); draw(true); }
     else if (act === 'approve') { s.screen = 'done'; draw(); } else if (act === 'begin') { s.mo = null; s.screen = 'done'; draw(); }
     else if (act === 'adviser') { s.mo = null; s.adviser = true; s.screen = 'done'; draw(); }
-    else if (act === 'parse') read(); else if (act === 'mic') listen(); else if (act === 'readtip') draw(true);
+    else if (act === 'parse') read(); else if (act === 'mic') listen(); else if (act === 'readtip') check();
   });
   plan(); draw();
+  if (/^http/.test(location.protocol)) fetch('api/ai').then(r => r.ok ? r.json() : null).then(x => { if (x && x.live) { live.on = true; draw(true); } }).catch(() => {});
 }
 
 </script></body></html>

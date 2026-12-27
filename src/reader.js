@@ -1,5 +1,5 @@
 /* Reads a goal or a tip typed in everyday English, Hinglish or Hindi, and checks every number before it is shown.
-   This is a small rule-based reader that stands in for the language model, so the demo runs without a server. */
+   This is the rule-based backup. When the live model in api/ai.js is on, it does the reading and these rules step in only if it fails. */
 (function (root) {
   const N = { ek: 1, one: 1, a: 1, do: 2, two: 2, teen: 3, three: 3, char: 4, chaar: 4, four: 4, paanch: 5, panch: 5, five: 5, chhe: 6, che: 6, six: 6, saat: 7, seven: 7, aath: 8, eight: 8, nau: 9, nine: 9, das: 10, ten: 10, twelve: 12, barah: 12, bees: 20, twenty: 20, tees: 30, chalis: 40, pachas: 50, pachaas: 50, fifty: 50, dedh: 1.5, dhai: 2.5, adhai: 2.5,
     'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पाँच': 5, 'पांच': 5, 'छह': 6, 'छः': 6, 'सात': 7, 'आठ': 8, 'नौ': 9, 'दस': 10, 'बारह': 12, 'बीस': 20, 'तीस': 30, 'चालीस': 40, 'पचास': 50, 'डेढ़': 1.5, 'ढाई': 2.5 };
@@ -67,14 +67,26 @@
     return { claim, flags };
   }
 
-  /* The number lock. The writer may only use {names}; the engine fills them in.
-     Any other digit, or a name the engine doesn't know, blocks the whole message and a fixed sentence is shown instead. */
-  function fill(draft, facts, fallback) {
-    const loose = draft.replace(/\{\w+\}/g, '').match(/\d[\d,.]*/g) || [], unknown = (draft.match(/\{(\w+)\}/g) || []).map(x => x.slice(1, -1)).filter(k => !(k in facts));
-    const put = s => s.replace(/\{(\w+)\}/g, (_, k) => facts[k]), ok = !loose.length && !unknown.length;
-    return { ok, text: put(ok ? draft : fallback), problem: ok ? null : loose.length ? `It wrote ${loose.join(', ')} itself` : `It used {${unknown[0]}}, which the engine never gave it` };
+  // Swaps every number in a sentence for a name such as {money1}, so the writer never sees one
+  function mask(t) {
+    const facts = {}, count = {}, kinds = [['money', /₹[\d,]+/y], ['percent', /\d+(?:\.\d+)?%/y], ['date', /(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|[\u0900-\u097f]+) 20\d\d/y], ['points', /\d+(?:\.\d+)? (?:points|अंक)/y], ['time', /\d+ (?:months?|महीने|महीना)/y], ['number', /\d+(?:\.\d+)?/y]];
+    let draft = '', filled = 0;
+    for (let i = 0; i < t.length;) { let hit = null; const edge = i === 0 || !/[\p{L}\p{M}]/u.test(t[i - 1]); if (/[₹\d]/.test(t[i]) || (edge && /[\p{L}]/u.test(t[i]))) for (const [n, r] of kinds) { r.lastIndex = i; const m = r.exec(t); if (m) { hit = [n, m[0]]; break; } } if (hit) { count[hit[0]] = (count[hit[0]] || 0) + 1; const id = hit[0] + count[hit[0]]; facts[id] = hit[1]; draft += `{${id}}`; filled++; i += hit[1].length; } else draft += t[i++]; }
+    return { draft, facts, filled };
   }
 
-  const api = { readGoal, readTip, fill };
+  /* The number lock. The writer may only use {names}; the engine fills them in.
+     Any other digit, or a name the engine doesn't know, blocks the whole message and a fixed sentence is shown instead.
+     A live model's draft is also held against the source it was given: no number in words, no name left out, no rambling. */
+  const SPELT = 'two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|lakhs?|crores?|per ?cent|double[ds]?|twice|triple[ds]?|half|quarter|दो|तीन|चार|पाँच|पांच|छह|छः|सात|आठ|नौ|दस|बारह|पंद्रह|बीस|पच्चीस|तीस|चालीस|पचास|सौ|हज़ार|हजार|लाख|करोड़|प्रतिशत|फ़ीसदी|फीसदी|दोगुना|दोगुने|आधा|आधे|आधी';
+  function fill(draft, facts, fallback, source) {
+    const names = t => (t.match(/\{(\w+)\}/g) || []).map(x => x.slice(1, -1)), bare = t => t.normalize('NFC').replace(/\{\w+\}/g, ' '), spelt = t => bare(t).toLowerCase().match(rx(L + '(?:' + SPELT.normalize('NFC') + ')' + Rt, 'gu')) || [];
+    const digits = /[₹$]? ?\p{Nd}(?:[\p{Nd},.]*\p{Nd})?%?/gu, loose = (bare(draft).match(digits) || []).map(x => x.trim()), unknown = names(draft).filter(k => !(k in facts)); let left = [], long = false;
+    if (source) { const had = spelt(source); loose.push(...spelt(draft).filter(w => !had.includes(w)), ...(bare(draft).replace(digits, '').match(/[₹$%]/g) || [])); left = names(source).filter(k => !names(draft).includes(k)); long = !draft.trim() || draft.length > source.length * 1.5 + 60 || /[{}<>]/.test(bare(draft)); }
+    const put = s => s.replace(/\{(\w+)\}/g, (_, k) => facts[k]), ok = !loose.length && !unknown.length && !left.length && !long;
+    return { ok, text: put(ok ? draft : fallback), problem: ok ? null : loose.length ? `It wrote ${loose.join(', ')} itself` : unknown.length ? `It used {${unknown[0]}}, which the engine never gave it` : left.length ? `It left out {${left[0]}}` : 'It did not keep to the update it was given' };
+  }
+
+  const api = { readGoal, readTip, mask, fill };
   if (typeof module !== 'undefined') module.exports = api; else Object.assign(root.Manzil, api);
 })(typeof window !== 'undefined' ? window : globalThis);

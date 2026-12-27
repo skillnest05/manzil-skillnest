@@ -60,13 +60,13 @@
   const S = {
     goal(p, a, s) {
       const g = s.still ? p.g : s.g, t = pick(s), ask = s.ask || [];
-      const f = (k, v, w) => s.still ? `<b>${v}</b>` : `<input id="f-${k}" inputmode="numeric" aria-label="${w}" value="${g[k] == null ? '' : k === 'months' ? g[k] : inr(g[k]).slice(1)}" placeholder="${t('Needed', 'भरें')}" ${g[k] == null ? 'class="need"' : ''}>`;
+      const f = (k, v, w) => s.still ? `<b>${v}</b>` : `<input id="f-${k}" inputmode="numeric" aria-label="${w}" value="${g[k] == null ? '' : k === 'months' ? g[k] : inr(g[k]).slice(1)}" placeholder="${t('Needed', 'भरें')}" ${s.busy ? 'readonly' : ''} ${g[k] == null ? 'class="need"' : ''}>`;
       const blank = ['price', 'months', 'start', 'sip'].some(k => g[k] == null), range = g.months != null && (g.months < 6 || g.months > 36);
       const note = range ? t('Manzil plans goals that are 6 to 36 months away. Please change the months.', 'मंज़िल 6 से 36 महीने दूर के लक्ष्यों के लिए है। कृपया महीने बदलें।') : s.note || (blank ? t('Some answers are missing. We ask, we never guess.', 'कुछ जानकारी बाकी है। हम अंदाज़ा नहीं लगाते, पूछते हैं।') : t(`Here's what we understood. Tap to fix anything.`, 'हमने यह समझा। कुछ गलत हो तो बदलें।'));
       return shell(bar(s, t('New goal', 'नया लक्ष्य'), false) + `<div class="body">
         <h2>${t('What are you saving for?', 'आप किसके लिए बचत कर रहे हैं?')}</h2>
-        <textarea id="say" rows="3" aria-label="${t('Describe your goal', 'अपना लक्ष्य बताएँ')}">${esc(s.text)}</textarea>
-        <div class="talk"><button class="mic" data-act="mic" aria-label="${t('Speak', 'बोलें')}">${mic}</button><button class="btn alt" data-act="parse">${t('Read my goal', 'मेरा लक्ष्य पढ़ें')}</button></div>
+        <textarea id="say" rows="3" maxlength="500" ${s.busy ? 'readonly' : ''} aria-label="${t('Describe your goal', 'अपना लक्ष्य बताएँ')}">${esc(s.text)}</textarea>
+        <div class="talk"><button class="mic" data-act="mic" aria-label="${t('Speak', 'बोलें')}">${mic}</button><button class="btn alt" data-act="parse" ${s.busy ? 'disabled' : ''}>${s.busy ? t('Reading…', 'पढ़ रहे हैं…') : t('Read my goal', 'मेरा लक्ष्य पढ़ें')}</button></div>
         <p class="m ${range || ask.length || (blank && !s.still) ? 'warn' : ''}">${note}</p>
         <div class="rows">
           <div><span>${t('Goal', 'लक्ष्य')}</span><b class="cap">${esc(name(s, g))}</b></div>
@@ -141,8 +141,8 @@
     },
     moment(p, a, s) {
       const x = s.mo, t = pick(s), k = i2(s), hold = x.kind === 'hold', opts = x.options || [], n = Math.min(s.opt || 0, Math.max(0, opts.length - 1)), after = (opts[n] && opts[n].after) || x.after, got = (opts[n] && opts[n].gain) || x.gain, lost = (opts[n] && opts[n].give) || x.give;
-      const same = Math.abs(x.before.savings - after.savings) < .005 && Math.abs(x.before.equity - after.equity) < .005, q = hold || same ? null : question(x, after, s), ready = q ? s.ans === q.yes : s.ok;
-      const gate = q ? `<div class="quiz"><b>${q.q}</b><span class="seg"><button data-act="ans:1" aria-pressed="${s.ans === true}">${t('Yes', 'हाँ')}</button><button data-act="ans:0" aria-pressed="${s.ans === false}">${t('No', 'नहीं')}</button></span>${s.ans != null ? `<small class="${ready ? 'good' : 'bad'}">${ready ? '' : t('Not quite. ', 'ठीक नहीं। ')}${q.why}</small>` : ''}</div>`
+      const same = Math.abs(x.before.savings - after.savings) < .005 && Math.abs(x.before.equity - after.equity) < .005, q = hold || same ? null : question(x, after, s), ready = (q ? s.ans === q.yes : s.ok) && !s.wait;
+      const gate = q ? `<div class="quiz"><b>${q.q}</b><span class="seg"><button data-act="ans:1" aria-pressed="${s.ans === true}">${t('Yes', 'हाँ')}</button><button data-act="ans:0" aria-pressed="${s.ans === false}">${t('No', 'नहीं')}</button></span>${s.ans != null ? `<small class="${s.ans === q.yes ? 'good' : 'bad'}">${s.ans === q.yes ? '' : t('Not quite. ', 'ठीक नहीं। ')}${q.why}</small>` : ''}</div>`
         : `<label class="chk"><input type="checkbox" data-act="ok" ${s.ok ? 'checked' : ''}> ${t("I understand returns aren't guaranteed.", 'मैं समझता/समझती हूँ कि रिटर्न की गारंटी नहीं है।')}</label>`;
       return shell(bar(s, date(s, x.m)) + `<div class="body">
         <span class="tag ${hold ? '' : 'w'}">${hold ? t('Nothing to do', 'कुछ नहीं करना है') : t('Needs your OK', 'आपकी मंज़ूरी चाहिए')}</span>
@@ -153,7 +153,7 @@
         hold ? `<button class="btn" data-act="go:home">${t('OK', 'ठीक है')}</button>` : `${gate}<button class="btn" data-act="approve" ${ready ? '' : 'disabled'}>${t('Approve with UPI PIN', 'UPI पिन से मंज़ूरी दें')}</button><button class="btn alt" data-act="go:home">${t('Not now, keep my plan', 'अभी नहीं, प्लान वैसा ही रखें')}</button>`);
     },
     tip(p, a, s) {
-      const t = pick(s), r = M.readTip(s.tip), c = r.claim, x = M.tipCheck(a, Math.min(s.month || Math.round(a.T / 2), a.T - 1), c, s.path), top = Math.max(x.up, x.target, x.plan), it = esc(name(s, a.g));
+      const t = pick(s), r = s.heard || M.readTip(s.tip), c = r.claim, x = M.tipCheck(a, Math.min(s.month || Math.round(a.T / 2), a.T - 1), c, s.path), top = Math.max(x.up, x.target, x.plan), it = esc(name(s, a.g));
       const row = (l, v, col) => `<div><span>${l}</span><b>${inr(v)}</b><em style="background:${col};width:${Math.min(100, v / top * 100)}%"></em></div>`, base = row(t(`Price in ${when(a.T)}`, `${hwhen(a.T)} में दाम`), x.target, '#0d1f1a') + row(t('Your plan now', 'आपका प्लान'), x.plan, '#00a37a');
       const gap = v => Math.max(0, x.target - v), miss = v => gap(v) > 0 ? t(`${inr(gap(v))} short`, `${inr(gap(v))} कम`) : t('still enough', 'फिर भी काफ़ी');
       const R = {
@@ -179,8 +179,8 @@
       const flags = r.flags.map(f => `<span class="tag w">${f === 'promise' ? t('It promises a return. No one can', 'यह रिटर्न का वादा करता है। कोई नहीं कर सकता') : t('It rushes you', 'यह जल्दबाज़ी कराता है')}</span>`).join(' ');
       return shell(bar(s, t('Check a tip', 'सलाह जाँचें')) + `<div class="body">
         <h2>${t('Is this tip good for your goal?', 'क्या यह सलाह आपके लक्ष्य के लिए ठीक है?')}</h2>
-        ${s.still ? `<p class="bubble">${esc(s.tip)}</p>` : `<textarea id="tiptext" class="bubble" rows="3" aria-label="${t('Paste the message', 'मैसेज पेस्ट करें')}">${esc(s.tip)}</textarea><button class="btn alt thin" data-act="readtip">${t('Check this message', 'यह मैसेज जाँचें')}</button>`}
-        ${flags ? `<div>${flags}</div>` : ''}<p class="m">${R[0]}</p><div class="range">${R[1]}</div><p class="say">${R[2]}</p>
+        ${s.still ? `<p class="bubble">${esc(s.tip)}</p>` : `<textarea id="tiptext" class="bubble" rows="3" maxlength="500" ${s.busy ? 'readonly' : ''} aria-label="${t('Paste the message', 'मैसेज पेस्ट करें')}">${esc(s.tip)}</textarea><button class="btn alt thin" data-act="readtip" ${s.busy ? 'disabled' : ''}>${s.busy ? t('Reading…', 'पढ़ रहे हैं…') : t('Check this message', 'यह मैसेज जाँचें')}</button>`}
+        ${s.busy ? '' : `${flags ? `<div>${flags}</div>` : ''}<p class="m">${R[0]}</p><div class="range">${R[1]}</div><p class="say">${R[2]}</p>`}
         <p class="s">${t('No one can know what markets will do. Rises and falls here are examples, not forecasts.', 'बाज़ार क्या करेगा, कोई नहीं जानता। यहाँ के आँकड़े उदाहरण हैं, भविष्यवाणी नहीं।')}</p></div>`,
         `<button class="btn" data-act="go:home">${t('Keep my plan', 'मेरा प्लान रखें')}</button><button class="btn alt" data-act="adviser">${t('Talk to a registered adviser', 'रजिस्टर्ड सलाहकार से बात करें')}</button>`);
     },
