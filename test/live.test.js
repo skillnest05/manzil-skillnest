@@ -5,7 +5,7 @@ const times = [], wait = ms => new Promise(r => setTimeout(r, ms)); let waits = 
 // One at a time. When the quota for the minute is used up, everything waits and the same sentence is sent again: that says nothing about how well it reads
 async function ask(body, tries = 6) {
   const from = Date.now(), r = await fetch(origin + '/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify(body) }), out = await r.json(), took = Date.now() - from;
-  if (out.error === 'busy' && tries) { waits++; await wait(20000); return ask(body, tries - 1); }
+  if ((out.error === 'busy' || out.error === 'overloaded') && tries) { waits++; await wait(20000); return ask(body, tries - 1); }
   if (r.ok) times.push(took); await wait(Math.max(0, gap - took)); return r.ok ? out : { failed: `${r.status} ${JSON.stringify(out)}` };
 }
 async function each(list, run) { for (const x of list) await run(x); }

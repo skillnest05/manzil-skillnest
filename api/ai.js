@@ -102,16 +102,19 @@ const sameSite = req => { try { return new URL(req.headers.origin).host === req.
 async function askGemini(send, system, input, schema) {
   let r, out;
   try {
-    r = await send(ENDPOINT, { method: 'POST', signal: AbortSignal.timeout(12000), headers: { 'Content-Type': 'application/json', 'Api-Revision': '2026-05-20', 'x-goog-api-key': process.env.GEMINI_API_KEY.trim() },
+    r = await send(ENDPOINT, { method: 'POST', signal: AbortSignal.timeout(5000), headers: { 'Content-Type': 'application/json', 'Api-Revision': '2026-05-20', 'x-goog-api-key': process.env.GEMINI_API_KEY.trim() },
       body: JSON.stringify({ model: MODEL, store: false, system_instruction: system, input, response_format: { type: 'text', mime_type: 'application/json', schema }, generation_config: { thinking_level: 'low', max_output_tokens: 2000 } }) });
     out = await r.text();
   } catch (e) { throw e.name === 'TimeoutError' || e.name === 'AbortError' ? 'slow' : 'network'; }
-  if (!r.ok) throw r.status === 401 || r.status === 403 || /API_KEY/.test(out) ? 'key' : r.status === 429 || r.status >= 500 ? 'busy' : 'refused';
+  if (!r.ok) throw r.status === 401 || r.status === 403 || /API_KEY/.test(out) ? 'key' : r.status === 429 ? 'busy' : r.status >= 500 ? 'overloaded' : 'refused';
   try {
     out = JSON.parse(out); if (out.status !== 'completed') throw 0;
     out = JSON.parse(out.steps.filter(x => x.type === 'model_output').flatMap(x => x.content).filter(x => x.type === 'text').map(x => x.text).join('')); if (!out || typeof out !== 'object') throw 0; return out;
   } catch (e) { throw 'no answer'; }
 }
+
+// Google sometimes turns a request away or is slow, and the next try usually works. So everything but a bad key or a refusal gets one more try
+async function askTwice(...q) { try { return await askGemini(...q); } catch (e) { if (e === 'key' || e === 'refused') throw e; await new Promise(r => setTimeout(r, 700)); return askGemini(...q); } }
 
 const make = send => async (req, res) => {
   const say = (code, body) => res.status(code).json(body), key = !!(process.env.GEMINI_API_KEY || '').trim();
@@ -125,9 +128,9 @@ const make = send => async (req, res) => {
   if (!task || typeof text !== 'string' || !text.trim() || text.length > MAX[name]) return say(400, { error: 'body' });
   if (tooMany(String(req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim())) return say(429, { error: 'busy' });
   const input = name === 'write' ? `Language: ${body.lang === 'hi' ? 'Hindi' : 'English'}\n\n<update>\n${text}\n</update>` : `<message>\n${text}\n</message>`;
-  let out; try { out = await askGemini(send, task.system, input, task.schema); } catch (e) { const error = typeof e === 'string' ? e : 'unknown'; console.error('ai:', error); return say(502, { error }); }      // never log what the person wrote
+  let out; try { out = await askTwice(send, task.system, input, task.schema); } catch (e) { const error = typeof e === 'string' ? e : 'unknown'; console.error('ai:', error); return say(502, { error }); }      // never log what the person wrote
   return say(200, task.clean(out, text));
 };
 
-module.exports = make((...a) => fetch(...a));                      // no retries: the page has its own rules to fall back on
+module.exports = make((...a) => fetch(...a));
 Object.assign(module.exports, { make, tooMany, readGoal, TASKS });

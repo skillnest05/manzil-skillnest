@@ -518,7 +518,7 @@ footer a{color:#fff;font-weight:650;text-underline-offset:3px}footer a:focus-vis
     const no = w('(?:mat|not?) (?:nikal|bech|sell|exit)|(?:nikal|bech)\\S* mat|don.?t (?:sell|exit|withdraw|redeem)|never sell|मत (?:निकाल|बेच)|(?:निकालो|बेचो) मत');
     const put = w('(?:move|put|shift|switch|invest|daal|dal|laga|buy|डाल|लगा)[^.?!]*(?:equity|shares?|stocks?|small ?cap|mid ?cap|nifty|mutual fund|शेयर|इक्विटी)|(?:equity|shares?|stocks?|small ?cap|mid ?cap|nifty|mutual fund|शेयर|इक्विटी)\\S*[^.?!]*(?:daal|dal d|laga|डाल|लगा)');
     const asks = w('(?:which|what|suggest|recommend|kaun ?sa|kaun ?si|कौन)[^.!]*(?:fund|stock|share|sip|फंड|शेयर)|best (?:mutual |index )?(?:fund|stock|share)|target price|stock tip|will (?:the )?(?:market|nifty|share|stock)|where should i invest|kahan? (?:invest|laga)');
-    const claim = w('f ?& ?o|futures?|options? trad|call option|put option|intraday|bank ?nifty|leverage|एफ ?एंड ?ओ|इंट्राडे') ? 'fno' : w('crypto|bitcoin|\\bbtc|usdt|memecoin|क्रिप्टो|बिटकॉइन') ? 'crypto'
+    const claim = w('f ?& ?o|futures?|(?:nifty|sensex|index|stocks?|shares?|weekly|expiry) (?:(?:ke|ki|mein|me) )?options?|options? (?:trad|buy|sell|chain|premium|(?:mein|me|se) (?:paisa|kama|lag|daal|dal))|(?:call|put)s? options?|expiry (?:day|trad)|intraday|day trad|bank ?nifty|leverage|एफ ?एंड ?ओ|इंट्राडे|ऑप्शन|फ्यूचर') ? 'fno' : w('crypto|bitcoin|\\bbtc|usdt|memecoin|क्रिप्टो|बिटकॉइन') ? 'crypto'
       : w('stop (?:your )?(?:the )?(?:sip|saving|paying)|sip (?:band|rok)|(?:sip|किस्त) (?:बंद|रोक)|pause') ? 'stop'
       : !no && w('exit|sell (?:every|all|now|it)|nikal|bech|withdraw|redeem|get out|book profit|निकाल|बेच') ? 'exit'
       : no || w('stay (?:invested|in|put)|remain invested|hold on|hold (?:it|your|tight|karo|kar)|keep holding|more upside|will recover|let it (?:run|ride)|ruk ?(?:o|ja|jao)\\b|bane rah|invested rah|रुको|रुक जा|बने रह') ? 'stay'
@@ -789,7 +789,7 @@ footer a{color:#fff;font-weight:650;text-underline-offset:3px}footer a:focus-vis
   }
   async function rewrite(key, draft) {
     live.drafts[key] = null;                                                                            // asked, no answer yet
-    const r = await ask({ task: 'write', lang: s.lang, draft }, 9000); live.drafts[key] = (r && r.message) || false; if (s.screen === 'moment') draw(true);
+    const r = await ask({ task: 'write', lang: s.lang, draft }, 12000); live.drafts[key] = (r && r.message) || false; if (s.screen === 'moment') draw(true);
   }
 
   // The writer's draft has names where the numbers go. The number lock fills them in, or blocks the draft

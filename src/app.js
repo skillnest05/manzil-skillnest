@@ -37,7 +37,7 @@
   }
   async function rewrite(key, draft) {
     live.drafts[key] = null;                                                                            // asked, no answer yet
-    const r = await ask({ task: 'write', lang: s.lang, draft }, 9000); live.drafts[key] = (r && r.message) || false; if (s.screen === 'moment') draw(true);
+    const r = await ask({ task: 'write', lang: s.lang, draft }, 12000); live.drafts[key] = (r && r.message) || false; if (s.screen === 'moment') draw(true);
   }
 
   // The writer's draft has names where the numbers go. The number lock fills them in, or blocks the draft
