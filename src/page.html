@@ -20,8 +20,11 @@ header p{margin:0;color:#bfe3d6;max-width:68ch}
 .side section{margin-bottom:26px}
 .side p{margin:0 0 10px;color:#bfe3d6}
 .side button{display:block;width:100%;min-height:44px;text-align:left;padding:10px 14px;margin:0 0 6px;border:0;border-radius:10px;background:#0f4d3f;color:#fff;font:inherit;cursor:pointer}
+.side button small{display:block;font-size:13px;font-weight:500;color:#bfe3d6}.side button[aria-pressed=true] small{color:#3d5a50}
 .side button:hover{background:#17614f}.side button[aria-pressed=true]{background:#fff;color:#06382d;font-weight:650}
 .side button:disabled{opacity:.45;cursor:default}
+.draft{background:#0f4d3f;border-radius:10px;padding:10px 14px;color:#fff!important;font-size:15px}.draft b{color:#ffd58a;font-weight:650;font-size:14px}
+.pass b{color:#8ff0c8}.stop b{color:#ffb08f}.side #lock p{overflow-wrap:anywhere}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #ffb547;outline-offset:2px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #trace{list-style:none;margin:0;padding:0;display:grid;gap:10px}
@@ -36,80 +39,20 @@ footer a{color:#fff;font-weight:650;text-underline-offset:3px}footer a:focus-vis
 @media(max-width:720px){footer{order:5;max-width:420px}}
 </style></head><body>
 <div class="wrap">
-  <header><h1>Manzil</h1><p>Goal plans that hold up when prices, markets or your job change. Tap through the phone, then make something happen to Aarav's plan. Every number is recalculated live.</p></header>
+  <header><h1>Manzil</h1><p>Goal plans that hold up when prices, markets or your job change. Pick a person or type your own goal, then make something happen to the plan. Every number is worked out live.</p></header>
   <div class="side" id="left">
-    <section><h2>Screens</h2><div id="flow"></div></section>
-    <section><h2>Make something happen</h2><p class="small">Whose money is it?</p><div class="two" id="path"></div><div id="events" style="margin-top:8px"></div></section>
+    <section><h2>Whose goal?</h2><div id="people"></div></section>
+    <section><h2>Make something happen</h2><div class="two" id="path"></div><div id="events" style="margin-top:8px"></div></section>
   </div>
   <div id="phone"></div>
   <div class="side" id="right">
     <section><h2>Who did what</h2><ul id="trace"></ul></section>
-    <section><h2>About this prototype</h2><p class="small">The allocation engine is real code and runs in your browser. The AI steps (reading speech, prices and news) are scripted here. Assumed returns are 3% for savings and 7% for debt funds. Nothing here is investment advice.</p></section>
+    <section id="lock" hidden></section>
+    <section><h2>Screens</h2><div id="flow" class="two"></div></section>
+    <section><h2>About this prototype</h2><p class="small">The allocation engine, the reader and the number lock are real code running in your browser. The reader is a small set of rules standing in for a language model. Prices, news and RBI updates are examples. Voice uses your browser's own speech service, where there is one.</p><p class="small">We assume 3% a year for savings and 7% for debt funds. Nothing here is investment advice.</p></section>
   </div>
   <footer><span>Made by <a href="https://skillnest-beige.vercel.app" target="_blank" rel="noopener">SKILLNEST</a></span><span>Student concept for PMx 2027. Not an official Groww product.</span></footer>
 </div>
 <script>
-/*ENGINE_JS*/
-/*MANZIL_JS*/
-/*SCREENS_JS*/
-{
-const M = Manzil, $ = i => document.getElementById(i);
-const s = { screen: 'goal', text: 'Do saal mein bike leni hai, 1.2 lakh ki hai. 40 hazaar bachaye hain, 3000 mahina daal sakta hoon.', pick: 0, ok: false, lang: 'en', month: 12, path: 'steady', mo: null, moId: null, opt: 0,
-  g: {}, tip: 'Bhai, market gira hua hai. Sab paisa equity mein daal do, 6 mahine mein double!' };
-let p = M.buildPlan(s.g);
-const flow = [['goal', 'Describe the goal'], ['check', 'Reality check'], ['choose', 'Pick a plan'], ['start', 'Approve the start'], ['home', 'Home'], ['tip', 'Check a tip']];
-const events = [['dip', 'Shares fall 15%'], ['rally', 'Shares rise 25%'], ['price', 'The price jumps'], ['rate', 'RBI cuts rates'], ['job', 'Two months without a job'], ['raise', 'A 20% raise'], ['gst', 'GST on it is cut'], ['glide', 'Three months to go']];
-const traces = {
-  goal: [['AI', 'Turns everyday words, in any language, into five fields'], ['AI', 'Looks up today’s price and how fast it has been rising'], ['You', 'Fix anything it got wrong']],
-  check: [['Rule', 'Price on the date = today’s price × yearly rise'], ['Rule', 'Runs the plan on savings and debt funds only'], ['AI', 'Says the answer in plain words']],
-  choose: [['Rule', 'Lists every way to close the gap: pay more, wait, or limited equity'], ['Rule', 'Equity limit = the smaller of the time limit and what you could repair after a 40% fall'], ['Rule', 'Suggests the least risky option that meets the date and costs under 20% of income'], ['You', 'Choose']],
-  start: [['Rule', 'Sets the split, the monthly amount and the final move to savings'], ['You', 'Approve. Nothing moves before this']],
-  home: [['Rule', 'Checks the gap every month'], ['AI', 'Writes the update. Most months it says there’s nothing to do']],
-  tip: [['AI', 'Pulls the claim out of a message, screenshot or video link'], ['Rule', 'Runs the claim on your goal, both ways'], ['AI', 'Explains the result. It never says what the market will do'], ['You', 'Decide']],
-  done: [['You', 'Approved it'], ['Rule', 'Saves the numbers, the reason and the time for audit']]
-};
-const num = v => Math.max(0, Number(String(v).replace(/[^\d.]/g, '')) || 0);
-// Small scripted stand-in for the language model that reads the goal
-function parse(t) {
-  t = t.toLowerCase().replace(/,/g, ''); const g = {}, big = { lakh: 1e5, lac: 1e5, hazaar: 1e3, hazar: 1e3, thousand: 1e3, k: 1e3 };
-  const W = { ek: 1, do: 2, teen: 3, one: 1, two: 2, three: 3 };
-  let r = t.match(/(\d+(?:\.\d+)?|ek|do|teen|one|two|three)\s*(saal|years?|sal)\b/); if (r) g.months = (W[r[1]] || Number(r[1])) * 12;
-  if (!r && (r = t.match(/(\d+)\s*(months?|mahine)\b/))) g.months = Number(r[1]);
-  r = t.match(/\b(bike|scooter|laptop|camera|phone|trip|course|wedding|deposit)\b/); if (r) g.item = r[1];
-  const a = [...t.matchAll(/(\d+(?:\.\d+)?)\s*(lakh|lac|hazaar|hazar|thousand|k\b)?/g)].map(x => ({ v: Number(x[1]) * (big[x[2]] || 1), after: t.slice(x.index, x.index + 40) })).filter(x => x.v >= 300);
-  const sip = a.find(x => /^\S+\s*(k|thousand|hazaar)?\s*(a |per |har |\/)?\s*(month|mahina|mahine)/.test(x.after)); if (sip) g.sip = sip.v;
-  const rest = a.filter(x => x !== sip).map(x => x.v); if (rest.length) { g.price = Math.max(...rest); if (rest.length > 1) g.start = Math.min(...rest); }
-  return g;
-}
-function rebuild() {
-  s.g.months = Math.min(36, Math.max(6, Math.round(s.g.months || 24)));
-  p = M.buildPlan(s.g); s.month = Math.min(p.T, Math.round(p.T / 2)); if (!p.affordable && s.pick === 0) s.pick = 1;
-}
-function fields() { if (!$('f-price')) return; s.text = $('say').value; Object.assign(s.g, { price: num($('f-price').value) || 1000, months: num($('f-months').value), start: num($('f-start').value), sip: num($('f-sip').value) }); rebuild(); }
-function fire(id) { const all = M.moments(p, s.path); s.mo = all[id]; s.moId = id; s.opt = 0; s.ok = false; s.month = s.mo.m; s.screen = 'moment'; draw(); }
-function draw() {
-  $('phone').innerHTML = M.screens[s.screen](p, s);
-  $('flow').innerHTML = flow.map(([k, t]) => `<button data-go="${k}" aria-pressed="${s.screen === k}">${t}</button>`).join('');
-  $('path').innerHTML = [['steady', 'On Manzil'], ['tip', 'Followed a tip: all shares']].map(([k, t]) => `<button data-path="${k}" aria-pressed="${s.path === k}">${t}</button>`).join('');
-  $('events').innerHTML = events.map(([k, t]) => `<button data-ev="${k}" aria-pressed="${s.screen === 'moment' && s.moId === k}" ${s.path === 'tip' && k !== 'dip' && k !== 'rally' ? 'disabled' : ''}>${t}</button>`).join('');
-  const tr = s.screen === 'moment' ? s.mo.trace : traces[s.screen];
-  $('trace').innerHTML = tr.map(([w, t]) => `<li><b class="${w}">${w}</b><span>${M.esc(t)}</span></li>`).join('');
-}
-function go(k) { fields(); s.ok = false; if (k === 'home' && s.screen !== 'moment' && s.screen !== 'done') s.month = Math.round(p.T / 2); if (k !== 'moment' && k !== 'done') s.mo = null; s.screen = k; draw(); }
-const prev = { check: 'goal', choose: 'check', start: 'choose', tip: 'home', moment: 'home' };
-document.addEventListener('click', e => {
-  const b = e.target.closest('button,input[type=checkbox]'); if (!b) return;
-  if (b.dataset.go) return go(b.dataset.go);
-  if (b.dataset.path) { s.path = b.dataset.path; if (s.screen === 'moment') { const id = s.path === 'tip' && !['dip', 'rally'].includes(s.moId) ? 'rally' : s.moId; return fire(id); } return draw(); }
-  if (b.dataset.ev) { fields(); return fire(b.dataset.ev); }
-  const [a, v] = (b.dataset.act || '').split(':');
-  if (a === 'go') go(v); else if (a === 'back') go(prev[s.screen] || 'goal');
-  else if (a === 'lang') { s.lang = s.lang === 'hi' ? 'en' : 'hi'; draw(); }
-  else if (a === 'pick') { s.pick = +v; draw(); } else if (a === 'opt') { s.opt = +v; draw(); }
-  else if (a === 'ok') { const y = document.querySelector('.ph .body').scrollTop; s.ok = b.checked; draw(); document.querySelector('.ph .body').scrollTop = y; }
-  else if (a === 'approve' || a === 'begin') { if (a === 'begin') s.mo = null; s.screen = 'done'; draw(); }
-  else if (a === 'parse') { fields(); Object.assign(s.g, parse(s.text)); rebuild(); draw(); }
-});
-draw();
-}
+/*SCRIPTS*/
 </script></body></html>

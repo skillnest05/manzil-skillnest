@@ -63,6 +63,33 @@
 .ph .bubble{background:#eef1f0;border-radius:4px 16px 16px 16px;padding:11px 13px;font-size:15px}
 .ph .mic{width:46px;height:46px;border-radius:50%;border:0;background:var(--g);display:grid;place-items:center;cursor:pointer;flex:none}
 @media(prefers-reduced-motion:no-preference){.ph .body{scroll-behavior:smooth}}
+.ph .cap::first-letter{text-transform:uppercase}
+.ph .ink{color:var(--ink)}
+.ph .talk{display:grid;grid-template-columns:46px 1fr;gap:10px;align-items:center}
+.ph .btn.thin{min-height:40px;padding:8px;font-size:15px}
+.ph .warn{color:#9a3208;font-weight:600}
+.ph .rows input.need{border-bottom:2px solid var(--o)}
+.ph .rows input::placeholder{color:#a3451c;font-weight:600;opacity:1}
+.ph .rows .pc{color:var(--ink);font-weight:650;white-space:nowrap}.ph .rows .pc input{width:52px}
+.ph .rows div{align-items:center}
+.ph .say.sm{font-size:15px;line-height:1.35}
+.ph .seg{display:inline-flex;border:1.5px solid #9db0a8;border-radius:10px;overflow:hidden;flex:none}
+.ph .seg button{border:0;background:#fff;color:var(--ink);font:600 14px/1.2 "Anek Latin","Anek Devanagari",sans-serif;padding:9px 13px;min-width:48px;cursor:pointer}
+.ph .seg button+button{border-left:1.5px solid #9db0a8}
+.ph .seg button[aria-pressed=true]{background:var(--gd);color:#fff}
+.ph .quiz{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;font-size:14px;line-height:1.28}
+.ph .quiz b{font-weight:650}.ph .quiz small{grid-column:1/3;font-size:13px;line-height:1.28}.ph .quiz .good{color:#04563f}.ph .quiz .bad{color:#9a3208;font-weight:600}
+.ph .opt em{font-style:normal;color:#04563f}
+.ph .msg{font-size:15px;line-height:1.33}
+.ph .msg~.opt{padding:7px 12px}
+.ph .body:has(.msg){gap:9px}
+.ph .body:has(.msg)+.foot{padding:8px 18px 12px;gap:7px}
+.ph .up{margin-top:-6px}
+.ph .two-mix{display:grid;gap:6px}
+.ph .tag{align-self:flex-start}
+.ph .mid{justify-content:center}
+.ph textarea.bubble{border:1.5px solid #9db0a8;background:#eef1f0;border-radius:4px 16px 16px 16px;font-size:15px;padding:11px 13px}
+.ph button:focus-visible,.ph input:focus-visible,.ph textarea:focus-visible{outline:3px solid #4d5fe8;outline-offset:2px}
 
 :root{color-scheme:light}
 *{box-sizing:border-box}
@@ -75,8 +102,11 @@ header p{margin:0;color:#bfe3d6;max-width:68ch}
 .side section{margin-bottom:26px}
 .side p{margin:0 0 10px;color:#bfe3d6}
 .side button{display:block;width:100%;min-height:44px;text-align:left;padding:10px 14px;margin:0 0 6px;border:0;border-radius:10px;background:#0f4d3f;color:#fff;font:inherit;cursor:pointer}
+.side button small{display:block;font-size:13px;font-weight:500;color:#bfe3d6}.side button[aria-pressed=true] small{color:#3d5a50}
 .side button:hover{background:#17614f}.side button[aria-pressed=true]{background:#fff;color:#06382d;font-weight:650}
 .side button:disabled{opacity:.45;cursor:default}
+.draft{background:#0f4d3f;border-radius:10px;padding:10px 14px;color:#fff!important;font-size:15px}.draft b{color:#ffd58a;font-weight:650;font-size:14px}
+.pass b{color:#8ff0c8}.stop b{color:#ffb08f}.side #lock p{overflow-wrap:anywhere}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #ffb547;outline-offset:2px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #trace{list-style:none;margin:0;padding:0;display:grid;gap:10px}
@@ -91,495 +121,685 @@ footer a{color:#fff;font-weight:650;text-underline-offset:3px}footer a:focus-vis
 @media(max-width:720px){footer{order:5;max-width:420px}}
 </style></head><body>
 <div class="wrap">
-  <header><h1>Manzil</h1><p>Goal plans that hold up when prices, markets or your job change. Tap through the phone, then make something happen to Aarav's plan. Every number is recalculated live.</p></header>
+  <header><h1>Manzil</h1><p>Goal plans that hold up when prices, markets or your job change. Pick a person or type your own goal, then make something happen to the plan. Every number is worked out live.</p></header>
   <div class="side" id="left">
-    <section><h2>Screens</h2><div id="flow"></div></section>
-    <section><h2>Make something happen</h2><p class="small">Whose money is it?</p><div class="two" id="path"></div><div id="events" style="margin-top:8px"></div></section>
+    <section><h2>Whose goal?</h2><div id="people"></div></section>
+    <section><h2>Make something happen</h2><div class="two" id="path"></div><div id="events" style="margin-top:8px"></div></section>
   </div>
   <div id="phone"></div>
   <div class="side" id="right">
     <section><h2>Who did what</h2><ul id="trace"></ul></section>
-    <section><h2>About this prototype</h2><p class="small">The allocation engine is real code and runs in your browser. The AI steps (reading speech, prices and news) are scripted here. Assumed returns are 3% for savings and 7% for debt funds. Nothing here is investment advice.</p></section>
+    <section id="lock" hidden></section>
+    <section><h2>Screens</h2><div id="flow" class="two"></div></section>
+    <section><h2>About this prototype</h2><p class="small">The allocation engine, the reader and the number lock are real code running in your browser. The reader is a small set of rules standing in for a language model. Prices, news and RBI updates are examples. Voice uses your browser's own speech service, where there is one.</p><p class="small">We assume 3% a year for savings and 7% for debt funds. Nothing here is investment advice.</p></section>
   </div>
   <footer><span>Made by <a href="https://skillnest-beige.vercel.app" target="_blank" rel="noopener">SKILLNEST</a></span><span>Student concept for PMx 2027. Not an official Groww product.</span></footer>
 </div>
 <script>
-/* Manzil allocation engine. Fixed rules, no AI in this file.
-   Convention (from the brief): returns compound once a year. Inside a year, interest accrues
-   pro rata (simple) and is added to the balance at month 12, 24, 36. Contributions land at month end. */
+/* Manzil allocation engine. Fixed rules only: no AI in this file.
+   Order: savings alone, then debt funds, then a bigger payment, a later date or a cheaper item.
+   Shares come last, only if the user asks, and only as much as they could repair after a crash.
+   Convention (from the brief): returns compound once a year. Inside a year, interest builds up in simple
+   monthly steps and joins the balance at month 12, 24, 36. Payments land at month end. */
 (function (root) {
   const RULES = {
-    stress: 0.40,            // equity fall we plan for
-    cashStart: 0.10,         // savings share while the goal is more than 3 months away
-    equityCap: [             // most equity allowed, by months left
-      { min: 25, cap: 0.30 }, { min: 13, cap: 0.20 }, { min: 7, cap: 0.10 }, { min: 0, cap: 0 }
-    ],
-    cashGlide: { 3: 1 / 3, 2: 2 / 3, 1: 1, 0: 1 },   // months left -> savings share
-    driftTrigger: 0.01,      // act only if the gap is above 1% of the target
-    roundTo: 50
+    // Least share kept in savings while the goal is more than 3 months away
+    floor: { base: 0.10, incomeVaries: 0.10, noFund: 0.20 },
+    // Savings share in the last three months. A real short-term debt fund took up to 98 days to recover from a dip
+    glide: { 3: 1 / 3, 2: 2 / 3, 1: 1, 0: 1 },
+    // Most money allowed in shares, by months left
+    shareCap: [{ min: 25, cap: 0.30 }, { min: 13, cap: 0.20 }, { min: 7, cap: 0.10 }, { min: 0, cap: 0 }],
+    crash: 0.40,             // the fall in shares we plan for
+    repairMonths: { steady: 6, varies: 3 },
+    cushion: 0.005,          // a plan must still work if debt funds earn 0.5 points less, the size of the RBI move in December 2026
+    trigger: 0.01,           // act only when the gap passes 1% of the price
+    payLimit: { steady: 0.20, varies: 0.15 },   // most of a month's income that we suggest paying in
+    shareStep: 0.05, payStep: 50
   };
-  const RATES = { savings: 0.03, debt: 0.07, equity: 0.10 };
+  const RATES = { savings: 0.03, debt: 0.07, equity: 0 };   // shares are planned at zero: any gain is a bonus
 
-  const horizonCap = left => (RULES.equityCap.find(r => left >= r.min) || { cap: 0 }).cap;
-  const roundUp = (x, s = RULES.roundTo) => Math.ceil((x - 1e-6) / s) * s;
+  const timeLimit = left => RULES.shareCap.find(r => left >= r.min).cap;
+  const roundUp = (x, s = RULES.payStep) => Math.ceil((x - 1e-6) / s) * s;
+  const priceAt = (price, rise, months) => price * Math.pow(1 + rise, months / 12);
 
-  // Most equity (rupees and share) that a user can hold and still repair after a crash
-  function equityLimit({ left, corpus, repairPerMonth, repairMonths }) {
-    const budget = repairPerMonth * Math.min(repairMonths, left);
-    const rupees = budget / RULES.stress;
-    const byRepair = corpus > 0 ? rupees / corpus : 0;
-    const raw = Math.min(horizonCap(left), byRepair);
-    return { budget, rupees, byRepair, byHorizon: horizonCap(left), share: Math.floor(raw * 20 + 1e-9) / 20 };
+  // Personal limits: how little can sit in savings, and how much could go in shares
+  function limits(u) {
+    const f = RULES.floor, floor = f.base + (u.varies ? f.incomeVaries : 0) + (u.fund === false ? f.noFund : 0);
+    const months = Math.min(u.left, u.varies ? RULES.repairMonths.varies : RULES.repairMonths.steady);
+    const budget = (u.spare || 0) * months, rupees = budget / RULES.crash, byRepair = u.money > 0 ? rupees / u.money : 0, byTime = timeLimit(u.left);
+    const blocked = u.fund === false ? 'fund' : u.fixed ? 'date' : null;
+    const share = blocked ? 0 : Math.floor(Math.min(byTime, byRepair) / RULES.shareStep + 1e-9) * RULES.shareStep;
+    return { floor, budget, rupees, byRepair, byTime, blocked, share, pay: u.varies ? RULES.payLimit.varies : RULES.payLimit.steady };
   }
 
-  /* Simulate a plan.
-     p: {start, sip, months, equity (start share), cash (start share), glide:bool}
-     o.rate(asset, month) -> annual rate; o.sip(month) -> contribution; o.shock(month) -> equity jump
-     o.act(month, api) -> hook after the month's cash flows */
+  /* Month-by-month simulation.
+     p: { start, sip, months, cash (savings share), equity (share of starting money), change: { m, cash },
+          stay: true skips the last-three-months move, glide: false switches off every timed move }
+     o: { rate(asset, month), sip(month), shock(month) } */
   function simulate(p, o = {}) {
-    const A = ['savings', 'debt', 'equity'];
-    const rate = o.rate || (a => RATES[a]);
-    const sipOf = o.sip || (() => p.sip);
+    const A = ['savings', 'debt', 'equity'], rate = o.rate || (a => RATES[a]), pay = o.sip || (() => p.sip);
     const b = {}; A.forEach(a => b[a] = { P: 0, I: 0 });
-    const eq0 = p.equity || 0, cash0 = p.cash == null ? RULES.cashStart : p.cash;
-    b.equity.P = p.start * eq0; b.savings.P = p.start * cash0; b.debt.P = p.start * (1 - eq0 - cash0);
+    const eq0 = p.equity || 0; let cash = p.cash == null ? RULES.floor.base : p.cash;
+    b.equity.P = p.start * eq0; b.savings.P = p.start * Math.min(cash, 1 - eq0); b.debt.P = p.start - b.equity.P - b.savings.P;
     const bal = a => b[a].P + b[a].I, total = () => A.reduce((s, a) => s + bal(a), 0);
-    const move = (from, to, amt) => {
-      const x = Math.min(amt, bal(from)); if (x <= 0) return 0;
-      const f = x / bal(from); b[from].P *= 1 - f; b[from].I *= 1 - f; b[to].P += x; return x;
-    };
-    const log = [{ m: 0, savings: bal('savings'), debt: bal('debt'), equity: bal('equity'), total: total() }];
-    let paid = p.start;
+    const move = (from, to, amt) => { const x = Math.min(amt, bal(from)); if (x <= 0) return; const f = x / bal(from); b[from].P *= 1 - f; b[from].I *= 1 - f; b[to].P += x; };
+    const setSavings = share => { const d = share * total() - bal('savings'); d > 0 ? move('debt', 'savings', d) : move('savings', 'debt', -d); };
+    const row = m => ({ m, savings: bal('savings'), debt: bal('debt'), equity: bal('equity'), total: total() });
+    const log = [row(0)]; let paid = p.start;
     for (let m = 1; m <= p.months; m++) {
-      const left = p.months - m;
+      const left = p.months - m, gliding = p.glide !== false && !p.stay && left <= 3;
       A.forEach(a => { b[a].I += b[a].P * rate(a, m) / 12; });
-      const j = o.shock ? o.shock(m) : 0;
-      if (j) { b.equity.P *= 1 + j; b.equity.I *= 1 + j; }
-      const c = sipOf(m); paid += c;
-      const toCash = p.glide !== false && left <= 3 ? 1 : cash0;
-      b.savings.P += c * toCash; b.debt.P += c * (1 - toCash);   // new money never goes to equity
+      const j = o.shock ? o.shock(m) : 0; if (j) { b.equity.P *= 1 + j; b.equity.I *= 1 + j; }
+      const c = pay(m); paid += c;
+      b.savings.P += c * (gliding ? 1 : cash); b.debt.P += c * (gliding ? 0 : 1 - cash);     // new money never goes into shares
       if (m % 12 === 0) A.forEach(a => { b[a].P += b[a].I; b[a].I = 0; });
-      if (o.act) o.act(m, { bal, total, move, left });
+      if (p.change && p.change.m === m) { cash = p.change.cash; if (!gliding) setSavings(cash); }
       if (p.glide !== false) {
-        const cap = horizonCap(left), ex = bal('equity') - cap * total();
-        if (ex > 1) move('equity', 'debt', ex);
-        const want = RULES.cashGlide[left];
-        if (want) { const need = want * total() - bal('savings'); if (need > 0) move('debt', 'savings', need); }
+        const extra = bal('equity') - timeLimit(left) * total(); if (extra > 1) move('equity', 'debt', extra);
+        const want = !p.stay && RULES.glide[left]; if (want && want * total() > bal('savings')) setSavings(want);
       }
-      log.push({ m, savings: bal('savings'), debt: bal('debt'), equity: bal('equity'), total: total() });
+      log.push(row(m));
     }
     return { end: total(), paid, log };
   }
 
-  // Smallest contribution that reaches the target
-  function solveSip(p, target, o = {}, from = 1, base = 0) {
-    let lo = 0, hi = target;
-    for (let i = 0; i < 60; i++) {
-      const mid = (lo + hi) / 2;
-      const r = simulate(p, Object.assign({}, o, { sip: m => m >= from ? mid : base }));
-      if (r.end >= target) hi = mid; else lo = mid;
-    }
-    return hi;
+  // The same plan if debt funds earn 0.5 points less. A plan has to pass this, not just the assumed return
+  const cautious = (rate = a => RATES[a]) => (a, m) => rate(a, m) - (a === 'debt' ? RULES.cushion : 0);
+
+  // Smallest x where test(x) is true
+  function least(test, hi) { let lo = 0; for (let i = 0; i < 50; i++) { const x = (lo + hi) / 2; test(x) ? hi = x : lo = x; } return hi; }
+
+  // Smallest monthly payment that reaches the target with savings and debt funds alone
+  const leastPay = (p, target, floor) => roundUp(least(x => simulate({ ...p, equity: 0, cash: floor, sip: x }, { rate: cautious() }).end >= target, target));
+
+  /* The mix for a payment, in this order:
+     1. savings alone reach the target -> 100% savings
+     2. savings and debt funds reach it, even if debt funds earn 0.5 points less -> the personal floor in savings, the rest in debt
+     3. neither -> null, and the app has to offer a bigger payment, a later date or a cheaper item. Never more risk */
+  function pickMix(p, target, floor, o = {}, at) {
+    const end = cash => simulate(at == null ? { ...p, cash } : { ...p, change: { m: at, cash } }, { ...o, rate: cautious(o.rate) }).end;
+    return end(1) >= target ? 1 : end(floor) >= target ? floor : null;
   }
 
-  const priceAt = (price, infl, months) => price * Math.pow(1 + infl, months / 12);
-
-  const api = { RULES, RATES, horizonCap, equityLimit, simulate, solveSip, priceAt, roundUp };
+  const api = { RULES, RATES, timeLimit, limits, simulate, cautious, least, leastPay, pickMix, priceAt, roundUp };
   if (typeof module !== 'undefined') module.exports = api; else root.Manzil = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
-/* Plans and moments, built on engine.js. Every rupee shown in the app and the deck comes from here. */
+/* Plans, events and the words shown to the user. Built on engine.js.
+   Every rupee in the app and the deck comes from here. Text is [English, Hindi]. */
 (function (root) {
-  const E = typeof module !== 'undefined' ? require('./engine.js') : root.Manzil;
-  const inr = x => { const s = String(Math.round(Math.abs(x))); const h = s.slice(0, -3), t = s.slice(-3); return (x < 0 ? '-' : '') + '₹' + (h ? h.replace(/\B(?=(\d\d)+$)/g, ',') + ',' : '') + t; };
+  const E = typeof module !== 'undefined' ? require('./engine.js') : root.Manzil, R = E.RULES;
+  const inr = x => { const s = String(Math.round(Math.abs(x))), h = s.slice(0, -3), t = s.slice(-3); return (x < 0 ? '-' : '') + '₹' + (h ? h.replace(/\B(?=(\d\d)+$)/g, ',') + ',' : '') + t; };
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const when = m => MON[m % 12] + ' ' + (2027 + Math.floor(m / 12));       // month 0 = January 2027
-  const AARAV = { name: 'Aarav', item: 'bike', price: 120000, infl: 0.05, months: 24, start: 40000, sip: 3000, income: 35000 };
-  const mix = l => { const t = l.savings + l.debt + l.equity; return { savings: l.savings / t, debt: l.debt / t, equity: l.equity / t, total: t }; };
+  const HMON = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
+  const year = m => 2027 + Math.floor(m / 12), when = m => `${MON[m % 12]} ${year(m)}`, hwhen = m => `${HMON[m % 12]} ${year(m)}`;   // month 0 = January 2027
+  const pc = x => Math.round(x * 100), r100 = x => Math.round(x / 100) * 100;
+  const months = n => n === 1 ? '1 month' : `${n} months`, hmonths = n => n === 1 ? '1 महीना' : `${n} महीने`;
 
-  // All-equity path from value v, for the "friend's tip" comparison
-  function equityFrom(v, sip, from, to, rateOf, shock) {
+  // What people save for: Hindi name, gender for Hindi grammar, and how fast the price usually rises (our assumption, the user can change it)
+  const ITEMS = {
+    bike: { en: 'bike', hi: 'बाइक', f: 1, rise: .05 }, scooter: { en: 'scooter', hi: 'स्कूटर', rise: .05 }, laptop: { en: 'laptop', hi: 'लैपटॉप', rise: .05 },
+    camera: { en: 'camera', hi: 'कैमरा', rise: .05 }, phone: { en: 'phone', hi: 'फ़ोन', rise: .05 }, course: { en: 'course', hi: 'कोर्स', rise: .08 },
+    trip: { en: 'trip', hi: 'ट्रिप', f: 1, rise: .06 }, wedding: { en: 'wedding share', hi: 'शादी का खर्च', rise: .07 }, deposit: { en: 'flat deposit', hi: 'घर का डिपॉज़िट', rise: .06 },
+    goal: { en: 'goal', hi: 'लक्ष्य', rise: .06 }
+  };
+  const AARAV = { name: 'Aarav', item: 'bike', price: 120000, infl: .05, months: 24, start: 40000, sip: 3000, income: 35000, varies: false, fund: true, spare: 500, fixed: false };
+  const PEOPLE = {
+    aarav: AARAV,
+    riya: { name: 'Riya', item: 'camera', price: 80000, infl: .05, months: 24, start: 60000, sip: 0, income: 40000, varies: false, fund: true, spare: 500, fixed: true },
+    imran: { name: 'Imran', item: 'laptop', price: 45000, infl: .05, months: 12, start: 12000, sip: 2500, income: 22000, varies: true, fund: true, spare: 500, fixed: false },
+    kavya: { name: 'Kavya', item: 'wedding', price: 100000, infl: .07, months: 18, start: 30000, sip: 4000, income: 30000, varies: false, fund: false, spare: 0, fixed: true }
+  };
+  const mix = l => ({ savings: l.savings / l.total, debt: l.debt / l.total, equity: l.equity / l.total, total: l.total });
+  const split = (cash, equity = 0) => ({ savings: cash, debt: Math.max(0, 1 - cash - equity), equity });
+
+  // Everything in shares from month `from`: the "friend's tip" path
+  function allShares(v, sip, from, to, rateOf, shock) {
     let P = v, I = 0; const log = [v];
-    for (let m = from + 1; m <= to; m++) {
-      I += P * rateOf(m) / 12; const j = shock ? shock(m) : 0; P *= 1 + j; I *= 1 + j; P += sip;
-      if (m % 12 === 0) { P += I; I = 0; } log.push(P + I);
-    }
+    for (let m = from + 1; m <= to; m++) { I += P * rateOf(m) / 12; const j = shock ? shock(m) : 0; P *= 1 + j; I *= 1 + j; P += sip; if (m % 12 === 0) { P += I; I = 0; } log.push(P + I); }
     return { end: P + I, log };
   }
 
+  // Reads the person's situation and lists the ways to reach the goal
   function buildPlan(input) {
-    const g = Object.assign({}, AARAV, input), T = g.months;
+    const g = { ...AARAV, ...input }, T = g.months, it = ITEMS[g.item] || ITEMS.goal;
     const target = E.priceAt(g.price, g.infl, T), priceIn = m => E.priceAt(g.price, g.infl, m);
-    const s = { start: g.start, months: T, equity: 0, cash: E.RULES.cashStart };
-    const exact = E.solveSip(s, target), sip = E.roundUp(exact);
-    const steady = E.simulate({ ...s, sip });
-    const now = E.simulate({ ...s, sip: g.sip });
-    const debtOnly = E.simulate({ start: g.start, sip: g.sip, months: T, cash: 0, glide: false }).end;
-    const savingsOnly = E.simulate({ start: g.start, sip: g.sip, months: T, cash: 1, glide: false }).end;
-    let wait = null; for (let m = T; m <= 72; m++) if (E.simulate({ ...s, sip: g.sip, months: m }).end >= priceIn(m)) { wait = m; break; }
-    const lim = E.equityLimit({ left: T, corpus: g.start, repairPerMonth: 500, repairMonths: 6 });
-    const st = { start: g.start, months: T, sip: g.sip, cash: E.RULES.cashStart, equity: lim.share };
-    const at = r => E.simulate(st, { rate: a => a === 'equity' ? r : E.RATES[a] }).end;
-    return { g, T, target, priceIn, sip, exact, steady, now, debtOnly, savingsOnly, wait, lim, stretch: { share: lim.share, lo: at(-.2), hi: at(.2) },
-      affordable: sip <= g.income * 0.2, base: s };
+    const lim = E.limits({ left: T, money: g.start, spare: g.spare, varies: g.varies, fund: g.fund, fixed: g.fixed }), floor = lim.floor;
+    const own = { start: g.start, months: T, sip: g.sip }, end = (p, o) => E.simulate(p, o).end;
+    const need = E.leastPay({ start: g.start, months: T }, target, floor), nowMix = E.pickMix(own, target, floor), enough = nowMix != null;
+    const savingsOnly = end({ ...own, cash: 1 }), debtOnly = end({ ...own, cash: 0, glide: false }), ourMix = end({ ...own, cash: floor });
+    const reaches = m => end({ start: g.start, sip: g.sip, months: m, cash: floor }, { rate: E.cautious() }) >= priceIn(m);
+    const options = [];
+    if (enough) {
+      options.push({ id: 'keep', sip: g.sip, T, cash: nowMix });
+      let s = null; for (let m = 4; m < T; m++) if (reaches(m)) { s = m; break; }
+      if (s) options.push({ id: 'sooner', sip: g.sip, T: s, cash: E.pickMix({ ...own, months: s }, priceIn(s), floor) || floor });
+      if (need < g.sip) options.push({ id: 'less', sip: need, T, cash: E.pickMix({ ...own, sip: need }, target, floor) || floor });
+    } else {
+      options.push({ id: 'pay', sip: need, T, cash: E.pickMix({ ...own, sip: need }, target, floor) || floor });
+      if (!g.fixed && g.sip > 0) for (let m = T + 1; m <= 60; m++) if (reaches(m)) { options.push({ id: 'wait', sip: g.sip, T: m, cash: floor }); break; }
+      const cheap = Math.floor(end({ ...own, cash: floor }, { rate: E.cautious() }) / Math.pow(1 + g.infl, T / 12) / 500) * 500;
+      if (cheap >= g.price * .4) options.push({ id: 'cheaper', sip: g.sip, T, cash: floor, price: cheap });
+      if (lim.share > 0) { const p = { ...own, cash: floor, equity: lim.share }, at = r => end(p, { rate: (a, m) => a === 'equity' ? r : E.RATES[a] }); options.push({ id: 'shares', sip: g.sip, T, cash: floor, equity: lim.share, lo: at(-.2), hi: at(.2) }); }
+    }
+    const find = id => options.find(o => o.id === id), payOK = need <= lim.pay * g.income, wait = find('wait');
+    const best = enough ? 'keep' : payOK ? 'pay' : wait && wait.T <= T + 12 ? 'wait' : find('cheaper') ? 'cheaper' : 'pay';
+    return { g, it, T, target, priceIn, lim, floor, need, enough, savingsOnly, debtOnly, ourMix, short: target - ourMix, options, find, payOK, best };
   }
 
-  const alloc = (savings, debt, equity) => ({ savings, debt, equity });
-  const NINETY = alloc(.1, .9, 0), ALLEQ = alloc(0, 0, 1);
+  // The plan the user picked. Home, events and the tip check all run on this
+  function activate(p, id) {
+    const o = p.find(id) || p.find(p.best), g = { ...p.g, price: o.price || p.g.price }, T = o.T, priceIn = m => E.priceAt(g.price, g.infl, m);
+    const base = { start: g.start, months: T, cash: o.cash, equity: o.equity || 0 }, steady = E.simulate({ ...base, sip: o.sip }), target = priceIn(T);
+    return { g, it: p.it, id: o.id, T, sip: o.sip, cash: o.cash, equity: o.equity || 0, floor: p.floor, lim: p.lim, target, priceIn, base, steady, short: Math.max(0, target - steady.end), ownSip: p.g.sip, ownT: p.T };
+  }
 
-  function moments(p, path) {
-    const { g, T, target, base, sip, steady } = p, it = g.item, L = steady.log, out = {};
-    const fix = (from, tgt, o = {}, months = T, before = () => sip) => { let lo = 0, hi = tgt; for (let i = 0; i < 50; i++) { const x = (lo + hi) / 2; E.simulate({ ...base, months }, { ...o, sip: m => m >= from ? x : before(m) }).end >= tgt ? hi = x : lo = x; } return hi; };
-    const firstMonth = (sipOf, price) => { for (let m = T; m <= T + 36; m++) if (E.simulate({ ...base, months: m }, { sip: sipOf }).end >= price(m)) return m; return null; };
-    const at = m => mix(L[m]);
+  function moments(a, path) {
+    const { g, it, T, target, base, sip, steady, cash, floor, priceIn } = a, L = steady.log, out = {}, at = m => mix(L[m]);
+    const en = it.en, hi = it.hi, your = it.f ? 'आपकी' : 'आपका', dt = [when(T), hwhen(T)], trig = t => R.trigger * t;
+    const run = (o, extra = {}) => E.simulate({ ...base, sip, ...extra }, o);
+    const payFrom = (from, tgt, before = () => sip, change) => E.roundUp(E.least(x => E.simulate({ ...base, change }, { sip: m => m >= from ? x : before(m), rate: E.cautious() }).end >= tgt, tgt));
+    const dateFor = (sipOf, price) => { for (let m = T; m <= T + 36; m++) if (E.simulate({ ...base, months: m }, { sip: sipOf, rate: E.cautious() }).end >= price(m)) return m; return null; };
+    const late = n => [`${months(n)} later`, `${hmonths(n)} बाद`], after = mixNow => ({ ...mixNow });
 
-    // --- market dip, 6 months out
-    { const m = Math.max(1, T - 6), now = at(m);
-      if (path !== 'tip') out.dip = { m, title: 'Shares fell 15%', kind: 'hold', before: now, after: now,
-        en: `Share prices fell 15%. Your ${it} money isn't in shares, so your plan hasn't changed. You have ${inr(now.total)} and you're on track for ${when(T)}. There's nothing to do.`,
-        hi: `शेयर बाज़ार 15% गिरा है। आपका पैसा शेयरों में नहीं है, इसलिए प्लान पर कोई असर नहीं पड़ा। आपके पास ${inr(now.total)} हैं और आप समय पर हैं। अभी कुछ करने की ज़रूरत नहीं है।`,
-        trace: [['AI', 'Spots the fall and finds which goals hold equity'], ['Rule', `Equity in this goal: 0%. Gap to target: none`], ['Rule', 'No gap, so hold'], ['AI', 'Writes a calm note, sent only if the user opens the app or asks']],
-        result: `${inr(steady.end)} on the date, target ${inr(target)}` };
-      else {
-        const v = equityFrom(g.start, g.sip, 0, m, () => .10, k => k === m ? -.15 : 0).end, left = T - m;
-        const lock = (s2, mo) => E.simulate({ start: v, months: mo, equity: 0, cash: .1 }, { sip: () => s2 }).end;
-        const locked = lock(g.sip, left); let x = 0; { let lo = 0, hi = target; for (let i = 0; i < 50; i++) { const y = (lo + hi) / 2; lock(y, left) >= target ? hi = y : lo = y; } x = E.roundUp(hi); }
-        let d = left; while (d < 48 && lock(g.sip, d) < p.priceIn(m + d)) d++;
-        const fall = equityFrom(v, g.sip, m, T, () => 0, k => k === m + 1 ? -.15 : 0).end;
-        out.dip = { m, title: 'Shares fell 15%', kind: 'move', before: alloc(0, 0, 1), after: NINETY, amount: v,
-          en: `Your ${it} money is all in shares, and shares fell 15%. You have ${inr(v)} with ${left} months left. There isn't time to wait for a recovery, so we suggest moving it out of shares now. You'd reach the price in ${when(m + d)} at ${inr(g.sip)} a month.`,
-          hi: `आपका सारा पैसा शेयरों में है और शेयर 15% गिरे हैं। आपके पास ${inr(v)} हैं और ${left} महीने बचे हैं। बाज़ार के संभलने का इंतज़ार करने का समय नहीं है, इसलिए हमारा सुझाव है कि पैसा अभी शेयरों से निकाल लें। ${inr(g.sip)} महीना डालते रहें तो ${when(m + d)} तक रकम पूरी हो जाएगी।`,
-          gain: `Another fall in shares can’t touch this money`, give: `If shares bounce back quickly, you miss that rise`,
-          options: [[`Move to 90% debt, 10% savings and buy in ${when(m + d)}`, `Same ${inr(g.sip)} a month`], [`Move it and keep ${when(T)}`, `Needs ${inr(x)} a month for ${left} months`]],
-          trace: [['AI', 'Reads the fall and matches it to this goal'], ['Rule', `${left} months left, so the equity limit is 0%`], ['Rule', `Works out the new date and the top-up needed`], ['AI', 'Explains both options in the user’s language'], ['You', 'Approve, or keep things as they are']],
-          result: `${inr(locked)} by ${when(T)}. If shares fell another 15% it would be ${inr(fall)}`, v, locked, need: x, delay: m + d, fall };
-      } }
-
-    // --- market rally, halfway
-    { const m = Math.round(T / 2), now = at(m);
-      const toEq = equityFrom(now.total, sip, m, T, () => -.2).end;
-      if (path !== 'tip') out.rally = { m, title: 'Shares are up 25%', kind: 'hold', before: now, after: now,
-        en: `Shares are up 25% this year. You don't need that rise: you have ${inr(now.total)} and you're on track. If you moved everything to shares now and they fell 20%, you'd finish about ${inr(Math.round((target - toEq) / 100) * 100)} short.`,
-        hi: `इस साल शेयर 25% बढ़े हैं। आपको इसकी ज़रूरत नहीं है: आपके पास ${inr(now.total)} हैं और आप समय पर हैं। अगर अभी सब कुछ शेयरों में डालें और वे 20% गिरें, तो करीब ${inr(Math.round((target - toEq) / 100) * 100)} कम पड़ेंगे।`,
-        trace: [['AI', 'Expects a “should I move to equity?” question'], ['Rule', 'Safe money already reaches the target'], ['Rule', 'So more risk buys nothing. Hold'], ['AI', 'Shows what a 20% fall would do to this goal']],
-        result: `${inr(steady.end)} on the date, target ${inr(target)}`, toEq };
-      else {
-        const v = equityFrom(g.start, g.sip, 0, m, () => .25).end, left = T - m;
-        const locked = E.simulate({ start: v, sip: g.sip, months: left, equity: 0, cash: .1 }).end;
-        const dn = equityFrom(v, g.sip, m, T, () => -.2).end, up = equityFrom(v, g.sip, m, T, () => .1).end, ok = locked >= target;
-        out.rally = { m, title: 'Shares are up 25%', kind: 'move', before: ALLEQ, after: NINETY, amount: v,
-          en: ok ? `Shares rose 25%, and you now have ${inr(v)}. That's enough: at ${inr(g.sip)} a month, debt and savings alone should take you to ${inr(locked)} by ${when(T)}. Staying in shares could add a little or lose a lot, so we suggest locking it in.`
-                 : `Shares rose 25%, and you now have ${inr(v)}. We suggest banking that gain while you have it. You'd still need a top-up to reach ${inr(target)}.`,
-          hi: ok ? `शेयर 25% बढ़े और अब आपके पास ${inr(v)} हैं। इतना काफ़ी है: ${inr(g.sip)} महीना डालते रहें तो डेट और सेविंग्स से ही ${when(T)} तक करीब ${inr(locked)} हो सकते हैं। शेयरों में रहने से थोड़ा बढ़ सकता है या बहुत घट सकता है, इसलिए इसे अभी सुरक्षित करने का सुझाव है।`
-                 : `शेयर 25% बढ़े और अब आपके पास ${inr(v)} हैं। हमारा सुझाव है कि यह बढ़त अभी सुरक्षित कर लें। ${inr(target)} तक पहुँचने के लिए थोड़ा और जोड़ना होगा।`,
-          gain: `A 20% fall would have left you with ${inr(dn)}`, give: `If shares rise 10% more, you miss about ${inr(up - locked)}`,
-          options: [['Lock it in: 90% debt, 10% savings', `Keep paying ${inr(g.sip)} a month`], ['Stay in shares', `Could end anywhere from ${inr(dn)} to ${inr(up)}`]],
-          trace: [['AI', 'Reads the rally and matches it to this goal'], ['Rule', `Lock-in test: debt and savings now reach ${inr(locked)}, target ${inr(target)}`], ['Rule', ok ? 'Passed, so equity goes to 0%' : 'Not passed, so bank the gain and ask for a top-up'], ['AI', 'Explains what is gained and given up'], ['You', 'Approve, or stay in shares']],
-          result: `${inr(locked)} locked in, against ${inr(dn)} after a 20% fall`, v, locked, dn, up };
-      } }
-    if (path === 'tip') return out;
-
-    // --- the goal gets dearer
-    { const m = Math.min(12, Math.round(T / 2)), t2 = E.priceAt(g.price * (1 + 2 * g.infl), g.infl, T - m), now = at(m);
-      const gap = t2 - steady.end, ns = E.roundUp(fix(m + 1, t2)), d = firstMonth(() => sip, k => E.priceAt(g.price * (1 + 2 * g.infl), g.infl, k - m));
-      out.price = { m, title: `Your ${it} costs more`, kind: 'pay', before: now, after: now,
-        en: `Your ${it} went up ${Math.round(g.infl * 200)}% this year, not ${Math.round(g.infl * 100)}%. It should now cost about ${inr(t2)} in ${when(T)}, so you're heading for ${inr(gap)} short. Shares aren't the way to catch up with ${T - m} months left. These are:`,
-        hi: `आपकी ${it === 'bike' ? 'बाइक' : 'चीज़'} इस साल ${Math.round(g.infl * 100)}% नहीं, ${Math.round(g.infl * 200)}% महँगी हुई। ${when(T)} तक दाम करीब ${inr(t2)} होगा, यानी ${inr(gap)} कम पड़ेंगे। ${T - m} महीने बचे हैं, इसलिए शेयरों से भरपाई करना ठीक नहीं। ये रास्ते हैं:`,
-        gain: `You keep ${when(T)}`, give: `${inr(ns - sip)} more each month`,
-        options: [[`Pay ${inr(ns)} a month from now`, `${inr(ns - sip)} more, still ${when(T)}`], [`Keep ${inr(sip)} and buy in ${when(d)}`, `${d - T} months later`], [`Add ${inr(E.roundUp(gap, 100))} once before ${when(T)}`, 'From a bonus, for example']],
-        trace: [['AI', 'Tracks this model’s on-road price each month'], ['Rule', `Gap is ${(gap / t2 * 100).toFixed(1)}% of the target, above the 1% trigger`], ['Rule', 'New money goes in the same 90/10 mix. No equity to catch up'], ['AI', 'Explains the three choices'], ['You', 'Choose one, or do nothing']],
-        result: `Back on track for ${inr(t2)}`, target: t2, gap, newSip: ns, delay: d };
+    if (path === 'tip') {                              // the same person, but everything went into shares on a friend's tip
+      const s0 = a.ownSip, N = a.ownT, tgt = E.priceAt(g.price, g.infl, N), D = [when(N), hwhen(N)], NEW = split(floor), ALL = split(0, 1);
+      const lock = (v, pay, left) => E.simulate({ start: v, sip: pay, months: left, cash: floor }).end;
+      { const m = Math.max(1, N - 6), left = N - m, v = allShares(g.start, s0, 0, m, () => .10, k => k === m ? -.15 : 0).end;
+        const locked = lock(v, s0, left), need = E.roundUp(E.least(x => lock(v, x, left) >= tgt, tgt)); let d = left; while (d < 60 && lock(v, s0, d) < priceIn(m + d)) d++;
+        const fall = allShares(v, s0, m, N, () => 0, k => k === m + 1 ? -.15 : 0).end, B = [when(m + d), hwhen(m + d)], ok = d <= left;
+        out.dip = { m, kind: 'move', before: ALL, after: NEW, title: ['Shares fell 15%', 'शेयर 15% गिरे'],
+          text: [`Your ${en} money is all in shares, and shares fell 15%. You have ${inr(v)} with ${months(left)} left. There isn't time to wait for a recovery, so we suggest moving it out of shares now.`,
+            `आपका सारा पैसा शेयरों में है और शेयर 15% गिरे हैं। आपके पास ${inr(v)} हैं और ${hmonths(left)} बचे हैं। बाज़ार के संभलने का इंतज़ार करने का समय नहीं है, इसलिए पैसा अभी शेयरों से निकालने का सुझाव है।`],
+          gain: [`Another fall in shares can't touch this money`, 'शेयर और गिरें तो भी इस पैसे पर असर नहीं'], give: ['If shares bounce back quickly, you miss that rise', 'शेयर जल्दी चढ़े तो वह बढ़त नहीं मिलेगी'],
+          options: ok ? [{ t: [`Move to ${pc(1 - floor)}% debt, ${pc(floor)}% savings`, `${pc(1 - floor)}% डेट, ${pc(floor)}% सेविंग्स में लाएँ`], d: [`Still ready in ${D[0]}`, `${D[1]} में ही तैयार`] }]
+            : [{ t: [`Move it, and buy in ${B[0]}`, `निकालें, और ${B[1]} में खरीदें`], d: [`Same ${inr(s0)} a month, ${late(d - left)[0]}`, `वही ${inr(s0)} महीना, ${late(d - left)[1]}`] }, { t: [`Move it, and keep ${D[0]}`, `निकालें, और ${D[1]} में ही खरीदें`], d: [`Needs ${inr(need)} a month for ${months(left)}`, `${hmonths(left)} तक ${inr(need)} महीना`] }],
+          trace: [['AI', 'Reads the fall and matches it to this goal'], ['Rule', `${months(left)} left, so the limit for shares is 0%`], ['Rule', 'Works out the new date and the payment that keeps the old one'], ['AI', 'Explains both in the user’s language'], ['You', 'Approve, or keep things as they are']], v, locked, need, delay: m + d, fall, target: tgt }; }
+      { const m = Math.round(N / 2), left = N - m, v = allShares(g.start, s0, 0, m, () => .25).end, locked = lock(v, s0, left), ok = locked >= tgt;
+        const dn = allShares(v, s0, m, N, () => -.2).end, up = allShares(v, s0, m, N, () => .1).end;
+        out.rally = { m, kind: 'move', before: ALL, after: NEW, title: ['Shares are up 25%', 'शेयर 25% बढ़े'],
+          text: ok ? [`Shares rose 25%, and you now have ${inr(v)}. That's enough: at ${inr(s0)} a month, debt funds and savings alone should take you to ${inr(locked)} by ${D[0]}. Staying in shares could add a little or lose a lot, so we suggest locking it in.`,
+            `शेयर 25% बढ़े और अब आपके पास ${inr(v)} हैं। इतना काफ़ी है: ${inr(s0)} महीना डालते रहें तो डेट और सेविंग्स से ही ${D[1]} तक करीब ${inr(locked)} हो सकते हैं। शेयरों में रहने से थोड़ा बढ़ सकता है या बहुत घट सकता है, इसलिए इसे अभी सुरक्षित करने का सुझाव है।`]
+            : [`Shares rose 25%, and you now have ${inr(v)}. We suggest banking that gain while you have it. At ${inr(s0)} a month you'd still be ${inr(tgt - locked)} short of the price.`,
+              `शेयर 25% बढ़े और अब आपके पास ${inr(v)} हैं। यह बढ़त अभी सुरक्षित करने का सुझाव है। ${inr(s0)} महीना डालने पर भी ${inr(tgt - locked)} कम पड़ेंगे।`],
+          gain: [`A 20% fall would have left you with ${inr(dn)}`, `20% गिरावट में ${inr(dn)} ही बचते`], give: [`About ${inr(up - locked)} if shares rise 10% more`, `शेयर 10% और बढ़े तो करीब ${inr(up - locked)} कम मिलेंगे`],
+          options: [{ t: [`Lock it in: ${pc(1 - floor)}% debt, ${pc(floor)}% savings`, `अभी सुरक्षित करें: ${pc(1 - floor)}% डेट, ${pc(floor)}% सेविंग्स`], d: [`Keep paying ${inr(s0)} a month`, `${inr(s0)} महीना डालते रहें`] }, { t: ['Stay in shares', 'शेयरों में ही रहें'], d: [`Could end anywhere from ${inr(dn)} to ${inr(up)}`, `${inr(dn)} से ${inr(up)} के बीच कुछ भी हो सकता है`], after: ALL }],
+          trace: [['AI', 'Reads the rally and matches it to this goal'], ['Rule', `Lock-in test: savings and debt funds now reach ${inr(locked)}, the price is ${inr(tgt)}`], ['Rule', ok ? 'Passed, so shares go to 0%' : 'Not passed, so bank the gain and offer a bigger payment'], ['AI', 'Explains what is gained and given up'], ['You', 'Approve, or stay in shares']], v, locked, dn, up, target: tgt }; }
+      return out;
     }
 
-    // --- RBI cuts the repo rate by 0.5 points
-    { const m = Math.max(1, Math.round(T / 4)), now = at(m);
-      const e = E.simulate({ ...base, sip }, { rate: (a, k) => a === 'debt' ? (k > m ? .065 : .07) : E.RATES[a] }).end, ok = target - e <= E.RULES.driftTrigger * target;
-      out.rate = { m, title: 'RBI cut rates by 0.5 points', kind: 'hold', before: now, after: now,
-        en: `The RBI cut interest rates, so debt funds may now earn about 6.5% a year instead of 7%. That costs your plan about ${inr(steady.end - e)}. ${e >= target ? 'Your cushion covers it.' : 'That gap is too small to act on yet.'} There's nothing to do.`,
-        hi: `RBI ने ब्याज दर घटाई है, इसलिए डेट फंड अब साल में करीब 7% की जगह 6.5% दे सकते हैं। इससे आपके प्लान में करीब ${inr(steady.end - e)} का फ़र्क पड़ेगा। ${e >= target ? 'आपके प्लान में रखी गुंजाइश इसे संभाल लेगी।' : 'यह फ़र्क अभी बहुत छोटा है।'} अभी कुछ करने की ज़रूरत नहीं है।`,
-        trace: [['AI', 'Reads the RBI statement and extracts the change'], ['Rule', `Reruns the plan at 6.5%: ${inr(e)}`], ['Rule', ok ? 'Within the 1% trigger, so hold' : 'Above the 1% trigger, so ask'], ['AI', 'Explains it in two lines']],
-        result: `${inr(e)} on the date, target ${inr(target)}`, end: e };
-    }
+    { const m = Math.max(1, T - 6), now = at(m);       // --- shares fall 15%
+      const title = ['Shares fell 15%', 'शेयर 15% गिरे'];
+      if (!base.equity) out.dip = { m, kind: 'hold', before: now, after: now, title, end: steady.end,
+        text: [`Share prices fell 15%. Your ${en} money isn't in shares, so your plan hasn't changed. You have ${inr(now.total)}${a.short > trig(target) ? '' : ` and you're on track for ${dt[0]}`}. There's nothing to do.`,
+          `शेयर बाज़ार 15% गिरा है। आपका पैसा शेयरों में नहीं है, इसलिए प्लान पर कोई असर नहीं पड़ा। आपके पास ${inr(now.total)} हैं। अभी कुछ करने की ज़रूरत नहीं है।`],
+        trace: [['AI', 'Spots the fall and finds which goals hold shares'], ['Rule', 'Shares in this goal: 0%. Nothing to rerun'], ['Rule', 'No gap, so hold'], ['AI', 'Writes a calm note, shown only if the user opens the app or asks']] };
+      else { const hit = run({ shock: k => k === m ? -.15 : 0 }), was = mix(L[m - 1]), cost = steady.end - hit.end;
+        out.dip = { m, kind: 'move', before: was, after: mix(hit.log[m]), title, end: hit.end, cost,
+          text: [`Share prices fell 15%. Only ${pc(was.equity)}% of your ${en} money was in shares, so this costs your goal about ${inr(cost)}. With ${months(T - m)} left the limit for shares is 0%, so we suggest moving the rest to debt funds.`,
+            `शेयर 15% गिरे हैं। आपके पैसे का सिर्फ़ ${pc(was.equity)}% शेयरों में था, इसलिए नुकसान करीब ${inr(cost)} है। अब ${hmonths(T - m)} बचे हैं, इसलिए बाकी पैसा भी शेयरों से निकालने का सुझाव है।`],
+          gain: [`Another fall can't touch this money`, 'और गिरावट का इस पैसे पर असर नहीं'], give: ['Any quick bounce in shares', 'शेयर जल्दी चढ़े तो वह बढ़त'], options: [{ t: ['Move the rest to debt funds', 'बाकी पैसा डेट फंड में लाएँ'], d: [`Keep paying ${inr(sip)} a month`, `${inr(sip)} महीना डालते रहें`] }],
+          trace: [['AI', 'Reads the fall and matches it to this goal'], ['Rule', `Shares were held to ${pc(was.equity)}%, so the damage is ${inr(cost)}`], ['Rule', `${months(T - m)} left, so the limit for shares is 0%`], ['You', 'Approve the move']] }; } }
 
-    // --- two months without a job
-    { const m = Math.min(12, Math.round(T / 2)), now = at(m), paused = k => k === m + 1 || k === m + 2;
-      const e = E.simulate(base, { sip: k => paused(k) ? 0 : sip }).end;
-      const ns = E.roundUp(fix(m + 3, target, {}, T, k => paused(k) ? 0 : sip)), d = firstMonth(k => paused(k) ? 0 : sip, k => p.priceIn(k));
-      out.job = { m, title: 'No salary for two months', kind: 'pay', before: now, after: now,
-        en: `Pause for two months. Your ${inr(now.total)} stays where it is and keeps earning, and your emergency fund is for rent and food, not this. When you're working again, pick one:`,
-        hi: `दो महीने किस्त रोक दें। आपके ${inr(now.total)} वहीं रहेंगे और बढ़ते रहेंगे। इमरजेंसी फंड घर के खर्च के लिए है, इसके लिए नहीं। काम दोबारा शुरू होने पर एक रास्ता चुनें:`,
-        gain: 'No penalty and nothing sold', give: `${inr(target - e)} to make up later`,
-        options: [[`Pause, then keep ${inr(sip)} and buy in ${when(d)}`, `${d - T} months later, no extra cost each month`], [`Pause, then ${inr(ns)} a month`, `Still ${when(T)}`]],
-        trace: [['AI', 'Notices the salary credit is missing, if the user has shared bank data, and asks'], ['Rule', 'Two missed payments. Never sell, never touch the emergency fund'], ['Rule', 'Works out the later date and the catch-up amount'], ['You', 'Approve the pause']],
-        result: `${inr(e)} by ${when(T)} if nothing else changes`, gap: target - e, newSip: ns, delay: d };
-    }
+    { const m = Math.round(T / 2), now = at(m), title = ['Shares are up 25%', 'शेयर 25% बढ़े'];   // --- shares rise 25%
+      if (!base.equity) { const dn = allShares(now.total, sip, m, T, () => -.2).end, sh = r100(target - dn);
+        out.rally = { m, kind: 'hold', before: now, after: now, title, end: steady.end, dn,
+          text: [`Shares are up 25% this year. You don't need that rise: you have ${inr(now.total)}${a.short > trig(target) ? '' : " and you're on track"}.${sh > 0 ? ` If you moved everything to shares now and they fell 20%, you'd finish about ${inr(sh)} short.` : ''}`,
+            `इस साल शेयर 25% बढ़े हैं। आपको इसकी ज़रूरत नहीं है: आपके पास ${inr(now.total)} हैं।${sh > 0 ? ` अगर अभी सब कुछ शेयरों में डालें और वे 20% गिरें, तो करीब ${inr(sh)} कम पड़ेंगे।` : ''}`],
+          trace: [['AI', 'Expects a “should I move to shares?” question'], ['Rule', 'Lower-risk money already reaches the target'], ['Rule', 'So more risk buys nothing. Hold'], ['AI', 'Shows what a 20% fall would do to this goal']] }; }
+      else { const o = { rate: (k, j) => k === 'equity' ? (j <= m ? .25 : 0) : E.RATES[k] }, up = run(o), w = mix(up.log[m]), sh = target - up.end, ok = sh <= 0;
+        out.rally = { m, kind: ok ? 'move' : 'hold', before: w, after: ok ? split(w.savings) : w, title, end: up.end,
+          text: ok ? [`Shares rose 25%, and savings and debt funds alone can now reach your ${en}. We suggest locking the gain in.`, `शेयर 25% बढ़े हैं और अब डेट और सेविंग्स से ही लक्ष्य पूरा हो सकता है। इस बढ़त को सुरक्षित करने का सुझाव है।`]
+            : [`Shares rose 25%, which adds about ${inr(up.end - steady.end)} to your goal. You'd still be ${inr(sh)} short. Shares are ${pc(w.equity)}% of your money, inside the ${pc(E.timeLimit(T - m))}% limit, so there's nothing to sell. We won't add more to chase the gap.`,
+              `शेयर 25% बढ़े, इससे करीब ${inr(up.end - steady.end)} जुड़े। फिर भी ${inr(sh)} कम पड़ेंगे। शेयर आपके पैसे का ${pc(w.equity)}% हैं, जो ${pc(E.timeLimit(T - m))}% की सीमा के अंदर है, इसलिए बेचने की ज़रूरत नहीं है। कमी पूरी करने के लिए हम शेयर नहीं बढ़ाएँगे।`],
+          ...(ok ? { gain: ['A fall can no longer undo this', 'अब गिरावट से यह बढ़त नहीं जाएगी'], give: ['Any further rise', 'आगे की कोई बढ़त'], options: [{ t: ['Lock it in', 'अभी सुरक्षित करें'], d: [`Keep paying ${inr(sip)} a month`, `${inr(sip)} महीना डालते रहें`] }] } : {}),
+          trace: [['AI', 'Reads the rally and matches it to this goal'], ['Rule', ok ? 'Lock-in test passed, so shares go to 0%' : `Lock-in test: still ${inr(sh)} short, so not passed`], ['Rule', ok ? 'Move with approval' : 'Shares are inside the limit, so hold. Never add shares to close a gap']] }; } }
 
-    // --- 20% raise
-    { const m = Math.min(12, Math.round(T / 2)), extra = g.income * .2, add = Math.max(500, Math.round(extra / 7 / 500) * 500); let f = T;
-      for (let k = m + 1; k <= T; k++) if (E.simulate({ ...base, months: k }, { sip: j => j > m ? sip + add : sip }).end >= p.priceIn(k)) { f = k; break; }
-      const now = at(m);
-      out.raise = { m, title: 'You got a 20% raise', kind: 'pay', before: now, after: now,
-        en: `Congratulations. You're on track, so you don't have to change anything. If you'd like the ${it} sooner, ${inr(add)} more a month gets you there in ${when(f)}, ${T - f} months early. The other ${inr(extra - add)} is yours.`,
-        hi: `बधाई हो। आप समय पर हैं, इसलिए कुछ बदलना ज़रूरी नहीं है। अगर जल्दी चाहिए, तो ${inr(add)} महीना और डालें और ${when(f)} तक, यानी ${T - f} महीने पहले, पहुँच जाएँ। बाकी ${inr(extra - add)} आपके हैं।`,
-        gain: `${T - f} months sooner`, give: `${inr(add)} of a ${inr(extra)} raise`,
-        options: [['Keep the plan as it is', `${inr(sip)} a month, ${when(T)}`], [`Pay ${inr(sip + add)} and finish in ${when(f)}`, 'Moves to savings start earlier too']],
-        trace: [['AI', 'Sees a higher salary credit, or the user says so'], ['Rule', 'On track, so no top-up is requested'], ['Rule', 'Shows one optional faster date'], ['You', 'Decide']],
-        result: `Finish in ${when(f)} instead of ${when(T)}`, newSip: sip + add, finish: f };
-    }
+    { const m = Math.min(12, Math.round(T / 2)), now = at(m), pi = k => E.priceAt(g.price * (1 + 2 * g.infl), g.infl, k - 12 * (m / 12)), t2 = E.priceAt(g.price * (1 + 2 * g.infl), g.infl, T - m), gap = t2 - steady.end;   // --- the price jumps
+      const up = pc(g.infl * 2), usual = pc(g.infl), dear = it.f ? 'महँगी' : 'महँगा', hua = it.f ? 'हुई' : 'हुआ', title = [`Your ${en} costs more`, `${hi} ${dear} हो ${it.f ? 'गई' : 'गया'}`];
+      const head = [`Your ${en} went up ${up}% this year, not ${usual}%. It should now cost about ${inr(t2)} in ${dt[0]}`, `${your} ${hi} इस साल ${usual}% नहीं, ${up}% ${dear} ${hua}। ${dt[1]} तक दाम करीब ${inr(t2)} होगा`];
+      if (gap <= trig(t2)) out.price = { m, kind: 'hold', before: now, after: now, title, target: t2, gap, end: steady.end, text: [`${head[0]}. Your plan has enough room to cover it. There's nothing to do.`, `${head[1]}। आपके प्लान में इसकी गुंजाइश है। अभी कुछ करने की ज़रूरत नहीं है।`], trace: [['AI', 'Tracks this item’s own price each month'], ['Rule', 'The gap is under 1% of the price, so hold']] };
+      else { const debt = cash > floor && E.simulate({ ...base, sip, change: { m, cash: floor } }, { rate: E.cautious() }).end >= t2, ns = payFrom(m + 1, t2), d = dateFor(() => sip, pi), once = E.roundUp(gap, 100);
+        const opts = [{ t: [`Pay ${inr(ns)} a month from now`, `अब से ${inr(ns)} महीना डालें`], d: [`${inr(ns - sip)} more, still ${dt[0]}`, `${inr(ns - sip)} ज़्यादा, ${dt[1]} में ही`] }];
+        if (d && d > T) opts.push({ t: [`Keep ${inr(sip)} and buy in ${when(d)}`, `${inr(sip)} ही रखें, ${hwhen(d)} में खरीदें`], d: late(d - T) });
+        opts.push({ t: [`Add ${inr(once)} once before ${dt[0]}`, `एक बार ${inr(once)} जोड़ें`], d: ['From a bonus, for example', 'जैसे बोनस से'] });
+        if (debt) opts.unshift({ t: [`Move ${pc(1 - floor)}% to debt funds`, `${pc(1 - floor)}% पैसा डेट फंड में लाएँ`], d: [`Same ${inr(sip)} a month, same date`, `वही ${inr(sip)} महीना, वही तारीख`], after: split(floor) });
+        out.price = { m, kind: debt ? 'move' : 'pay', before: now, after: debt ? split(floor) : now, title, target: t2, gap, newSip: ns, delay: d, once, end: E.simulate(base, { sip: k => k > m ? ns : sip }).end,
+          text: [`${head[0]}, so you're heading for ${inr(gap)} short. ${debt ? 'Your money is all in savings, so there is room to use debt funds before asking you for more.' : `Shares aren't the way to catch up with ${months(T - m)} left. These are:`}`,
+            `${head[1]}, यानी ${inr(gap)} कम पड़ेंगे। ${debt ? 'आपका सारा पैसा सेविंग्स में है, इसलिए ज़्यादा पैसे माँगने से पहले डेट फंड का इस्तेमाल हो सकता है।' : `${hmonths(T - m)} बचे हैं, इसलिए शेयरों से भरपाई करना ठीक नहीं। ये रास्ते हैं:`}`],
+          gain: [`You keep ${dt[0]}`, `${dt[1]} में ही ${it.f ? 'मिलेगी' : 'मिलेगा'}`], give: debt ? ['Savings never dip. Debt funds can, for a few weeks', 'सेविंग्स नहीं गिरतीं, डेट फंड कुछ हफ़्ते गिर सकते हैं'] : [`${inr(ns - sip)} more each month`, `हर महीने ${inr(ns - sip)} ज़्यादा`], options: opts,
+          trace: [['AI', 'Tracks this item’s own price each month, not general inflation'], ['Rule', `The gap is ${(gap / t2 * 100).toFixed(1)}% of the price, above the 1% trigger`], ['Rule', debt ? 'There is room in debt funds, so use that before asking for money' : 'Savings and debt funds are already fully used, so ask. Never add shares to catch up'], ['AI', 'Explains the choices'], ['You', 'Choose one, or do nothing']] }; } }
 
-    // --- GST cut on the item, the extra macro factor
-    { const m = Math.max(1, Math.round(T * 3 / 8)), f = 1.18 / 1.28, tg = target * f, now = at(m); let k2 = T;
-      for (let k = m + 1; k <= T; k++) if (E.simulate({ ...base, sip, months: k }).end >= p.priceIn(k) * f) { k2 = k; break; }
-      const ls = E.roundUp(fix(m + 1, tg));
-      out.gst = { m, title: `GST on your ${it} was cut`, kind: 'move', before: now, after: now, laterCash: true,
-        en: `GST on your ${it} fell from 28% to 18%, so it should cost about 8% less. You can buy it in ${when(k2)}, ${T - k2} months early, or pay less each month. If you go early, we'd start moving money to savings in ${when(k2 - 3)} instead of ${when(T - 3)}.`,
-        hi: `आपकी ${it === 'bike' ? 'बाइक' : 'चीज़'} पर GST 28% से घटकर 18% हो गया है, इसलिए दाम करीब 8% कम होना चाहिए। आप इसे ${when(k2)} में, यानी ${T - k2} महीने पहले, ले सकते हैं या हर महीने कम डाल सकते हैं।`,
-        gain: `${T - k2} months sooner, at about ${inr(p.priceIn(k2) * f)}`, give: 'Nothing. The price fell',
-        options: [[`Buy in ${when(k2)}`, `Keep ${inr(sip)} a month`], [`Pay ${inr(ls)} a month instead`, `Still ${when(T)}`]],
-        trace: [['AI', 'Reads the GST notification and maps it to bike goals'], ['Rule', `Target falls to ${inr(tg)}`], ['Rule', 'The date moves up, so the move to savings starts earlier'], ['You', 'Pick a date']],
-        result: `Ready in ${when(k2)} instead of ${when(T)}`, target: tg, finish: k2, newSip: ls };
-    }
+    { const m = Math.max(1, Math.round(T / 4)), now = at(m), rate = (k, j) => k === 'debt' && j > m ? .065 : E.RATES[k], e = run({ rate }).end, cost = steady.end - e, sh = target - e, title = ['The RBI cut rates by 0.5 points', 'RBI ने दर 0.5 अंक घटाई'];   // --- repo rate cut
+      const all = cash === 1, ok = sh <= 0;
+      out.rate = { m, kind: 'hold', before: now, after: now, title, end: e, cost, hike: run({ rate: (k, j) => k === 'debt' && j > m ? .075 : E.RATES[k] }).end,
+        text: all ? [`The RBI cut interest rates. Your money is in savings, so your plan barely changes. Your bank may trim its savings rate later, and we'll check again if it does.`, 'RBI ने ब्याज दर घटाई है। आपका पैसा सेविंग्स में है, इसलिए प्लान पर लगभग कोई असर नहीं है। बैंक दर बदले तो हम फिर जाँचेंगे।']
+          : [`The RBI cut interest rates, so debt funds may now earn about 6.5% a year instead of 7%. That costs your plan about ${inr(cost)}. ${ok ? 'We left room for a cut this size, so there\'s nothing to do.' : a.short > trig(target) ? 'It doesn\'t change what you need to do.' : 'That gap is too small to act on.'}`,
+            `RBI ने ब्याज दर घटाई है, इसलिए डेट फंड अब साल में करीब 7% की जगह 6.5% दे सकते हैं। इससे आपके प्लान में करीब ${inr(cost)} का फ़र्क पड़ेगा। ${ok ? 'हमने इतनी कटौती के लिए पहले से गुंजाइश रखी थी, इसलिए अभी कुछ नहीं करना है।' : 'यह फ़र्क अभी बहुत छोटा है।'}`],
+        trace: [['AI', 'Reads the RBI statement and pulls out the change'], ['Rule', `Reruns the plan with debt funds at 6.5%: ${inr(e)}`], ['Rule', ok ? 'Still reaches the price, because every plan is built to survive a 0.5 point cut' : 'Under the 1% trigger, so hold'], ['AI', 'Explains it in two lines']] }; }
 
-    // --- final stretch: scheduled move to savings
-    { const m = Math.max(1, T - 3), pre = E.simulate({ ...base, sip, glide: false }).log[m], b = mix({ ...pre, equity: 0 }), a = at(m), amt = a.savings * a.total - pre.savings;
-      out.glide = { m, title: 'Three months to go', kind: 'move', before: b, after: a, amount: amt,
-        en: `You're three months from your ${it}. We suggest moving ${inr(amt)} from debt to savings now, and the rest over the next two months. Debt funds can dip for a few weeks. Savings can't.`,
-        hi: `आप अपनी ${it === 'bike' ? 'बाइक' : 'चीज़'} से तीन महीने दूर हैं। हमारा सुझाव है कि ${inr(amt)} अभी डेट से सेविंग्स में ले आएँ और बाकी अगले दो महीनों में। डेट फंड कुछ हफ़्तों के लिए गिर सकते हैं, सेविंग्स नहीं।`,
-        gain: 'The money is there on the day', give: `About ${inr(E.simulate({ ...base, sip, glide: false }).end - steady.end)} less in returns`,
-        options: [[`Move ${inr(amt)} to savings`, 'Then the rest in two steps'], ['Leave it in debt', 'Slightly higher return, small risk of a dip']],
-        trace: [['Rule', 'Three months left: savings share goes to one third, then two thirds, then all'], ['AI', 'Picks the time of day the user usually opens the app'], ['You', 'Approve each move']],
-        result: `${inr(steady.end)} on the date, target ${inr(target)}` };
-    }
+    { const m = Math.min(12, Math.round(T / 2)), now = at(m), off = k => k === m + 1 || k === m + 2, before = k => off(k) ? 0 : sip, e = E.simulate(base, { sip: before }).end, gap = target - e, title = ['No salary for two months', 'दो महीने वेतन नहीं'];   // --- job loss
+      const calm = [`Pause for two months. Your ${inr(now.total)} stays where it is and keeps earning. ${g.fund ? 'Your emergency fund is for rent and food, not this.' : 'You have no emergency fund, so if rent or food is at risk, use this money first. The goal can wait.'}`,
+        `दो महीने किस्त रोक दें। आपके ${inr(now.total)} वहीं रहेंगे और बढ़ते रहेंगे। ${g.fund ? 'इमरजेंसी फंड घर के खर्च के लिए है, इसके लिए नहीं।' : 'आपके पास इमरजेंसी फंड नहीं है, इसलिए किराए या खाने की दिक्कत हो तो पहले यही पैसा इस्तेमाल करें। लक्ष्य इंतज़ार कर सकता है।'}`];
+      if (gap <= trig(target)) out.job = { m, kind: 'pay', before: now, after: now, title, gap, end: e, text: [`${calm[0]} You'd still be on track.`, `${calm[1]} आप फिर भी समय पर रहेंगे।`], gain: ['No penalty and nothing sold', 'कोई जुर्माना नहीं, कुछ बेचना नहीं'], give: ['Most of your spare room', 'प्लान की ज़्यादातर गुंजाइश'], options: [{ t: ['Pause for two months', 'दो महीने रोकें'], d: [`Then ${inr(sip)} a month, still ${dt[0]}`, `फिर ${inr(sip)} महीना, ${dt[1]} में ही`] }], trace: [['Rule', 'Two missed payments. The gap stays under 1%'], ['You', 'Approve the pause']] };
+      else { const ns = payFrom(m + 3, target, before), d = dateFor(before, priceIn), opts = [];
+        if (d && d > T) opts.push({ t: [`Pause, then keep ${inr(sip)} and buy in ${when(d)}`, `रोकें, फिर ${inr(sip)} रखें, ${hwhen(d)} में खरीदें`], d: late(d - T) });
+        opts.push({ t: [`Pause, then ${inr(ns)} a month`, `रोकें, फिर ${inr(ns)} महीना`], d: [`Still ${dt[0]}`, `${dt[1]} में ही`] });
+        out.job = { m, kind: 'pay', before: now, after: now, title, gap, newSip: ns, delay: d, end: e, text: [`${calm[0]} When you're working again, pick one:`, `${calm[1]} काम दोबारा शुरू होने पर एक रास्ता चुनें:`],
+          gain: ['No penalty and nothing sold', 'कोई जुर्माना नहीं, कुछ बेचना नहीं'], give: [`${inr(gap)} to make up later`, `${inr(gap)} बाद में पूरे करने होंगे`], options: opts,
+          trace: [['AI', 'Notices the salary credit is missing, if the user shares bank data, and asks'], ['Rule', 'Two missed payments. Never sell because of a job loss'], ['Rule', 'Works out the later date and the catch-up payment'], ['You', 'Approve the pause']] }; } }
+
+    { const m = Math.min(12, Math.round(T / 2)), now = at(m), extra = g.income * .2, add = Math.max(500, Math.round(extra / 7 / 500) * 500), pay = k => k > m ? sip + add : sip; let f = T;   // --- 20% raise
+      for (let k = m + 1; k < T; k++) if (E.simulate({ ...base, months: k }, { sip: pay, rate: E.cautious() }).end >= priceIn(k)) { f = k; break; }
+      const safe = cash < 1 && E.pickMix(base, target, floor, { sip: pay }, m) === 1, off = a.short > trig(target);
+      const opts = [{ t: ['Keep the plan as it is', 'प्लान वैसा ही रखें'], d: [`${inr(sip)} a month, ${dt[0]}`, `${inr(sip)} महीना, ${dt[1]}`] }];
+      if (f < T) opts.push({ t: [`Pay ${inr(sip + add)} and finish in ${when(f)}`, `${inr(sip + add)} डालें, ${hwhen(f)} में पूरा करें`], d: [`${months(T - f)} sooner`, `${hmonths(T - f)} पहले`] });
+      if (safe) opts.push({ t: [`Pay ${inr(sip + add)} and move it all to savings`, `${inr(sip + add)} डालें और सब सेविंग्स में रखें`], d: [`Same date, no debt funds needed`, 'वही तारीख, डेट फंड की ज़रूरत नहीं'], after: split(1) });
+      out.raise = { m, kind: 'pay', before: now, after: now, title: ['You got a 20% raise', 'वेतन 20% बढ़ा'], newSip: sip + add, finish: f, safe, extra,
+        text: [`Congratulations. ${off ? '' : "You're on track, so you don't have to change anything. "}${inr(add)} of your ${inr(extra)} raise could ${f < T ? `get you the ${en} sooner` : 'close some of the gap'}${safe ? ', or let you take less risk' : ''}. The other ${inr(extra - add)} is yours.`,
+          `बधाई हो। ${off ? '' : 'आप समय पर हैं, इसलिए कुछ बदलना ज़रूरी नहीं है। '}बढ़े हुए ${inr(extra)} में से ${inr(add)} डालें तो ${f < T ? 'लक्ष्य जल्दी पूरा हो सकता है' : 'कमी कुछ घट सकती है'}${safe ? ', या जोखिम कम किया जा सकता है' : ''}। बाकी ${inr(extra - add)} आपके हैं।`],
+        gain: [f < T ? `${months(T - f)} sooner, or less risk` : 'A smaller gap', f < T ? `${hmonths(T - f)} पहले, या कम जोखिम` : 'कम कमी'], give: [`${inr(add)} of a ${inr(extra)} raise`, `बढ़े वेतन में से ${inr(add)}`], options: opts,
+        trace: [['AI', 'Sees a higher salary credit, or the user says so'], ['Rule', off ? 'Behind, so show how far the raise helps' : 'On track, so no top-up is requested'], ['Rule', safe ? 'With the raise, savings alone reach the price, so offer less risk too' : 'Shows a faster date'], ['You', 'Decide']] }; }
+
+    { const m = Math.max(1, Math.round(T * 3 / 8)), f = 1.18 / 1.28, tg = target * f, now = at(m), bikes = ['bike', 'scooter'].includes(g.item); let k2 = T;   // --- the price falls: GST on bikes, our extra macro factor
+      for (let k = m + 1; k < T; k++) if (E.simulate({ ...base, sip, months: k }, { rate: E.cautious() }).end >= priceIn(k) * f) { k2 = k; break; }
+      const ls = payFrom(m + 1, tg), safe = cash < 1 && E.pickMix({ ...base, sip }, tg, floor, {}, m) === 1, opts = [];
+      if (k2 < T) opts.push({ t: [`Buy in ${when(k2)}`, `${hwhen(k2)} में खरीदें`], d: [`${months(T - k2)} sooner, same ${inr(sip)} a month`, `${hmonths(T - k2)} पहले, वही ${inr(sip)} महीना`] });
+      if (safe) opts.push({ t: ['Keep the date and move it all to savings', 'तारीख वही रखें, सब सेविंग्स में लाएँ'], d: ['You no longer need debt funds', 'अब डेट फंड की ज़रूरत नहीं'], after: split(1) });
+      if (ls < sip) opts.push({ t: [`Pay ${inr(ls)} a month instead`, `${inr(ls)} महीना डालें`], d: [`Still ${dt[0]}`, `${dt[1]} में ही`] });
+      if (!opts.length) opts.push({ t: ['Keep the plan as it is', 'प्लान वैसा ही रखें'], d: [`You're now ${inr(Math.max(0, tg - steady.end))} short, not ${inr(a.short)}`, `अब कमी घटकर ${inr(Math.max(0, tg - steady.end))} रह गई`] });
+      const why = bikes ? [`GST on your ${en} fell from 28% to 18%, so it should cost about 8% less.`, `${your} ${hi} पर GST 28% से घटकर 18% हुआ है, इसलिए दाम करीब 8% कम होना चाहिए।`] : [`Your ${en} got about 8% cheaper.`, `${your} ${hi} करीब 8% ${it.f ? 'सस्ती हुई' : 'सस्ता हुआ'} है।`];
+      out.gst = { m, kind: 'move', before: now, after: now, title: bikes ? [`GST on your ${en} was cut`, `${hi} पर GST घटा`] : [`Your ${en} got cheaper`, `${hi} ${it.f ? 'सस्ती हुई' : 'सस्ता हुआ'}`], target: tg, finish: k2, newSip: ls, safe,
+        text: [`${why[0]} You're now ahead, so you can go sooner, take less risk or pay less. You choose.`, `${why[1]} अब आप आगे हैं, इसलिए जल्दी खरीद सकते हैं, जोखिम घटा सकते हैं या कम डाल सकते हैं। फ़ैसला आपका है।`],
+        gain: ['Time, safety or cash. Pick one', 'समय, सुरक्षा या पैसा, एक चुनें'], give: ['Nothing. The price fell', 'कुछ नहीं, दाम घटा है'], options: opts,
+        trace: [['AI', bikes ? 'Reads the GST notice and maps it to every bike goal' : 'Sees the lower price and checks it with a second source'], ['Rule', `The target falls to ${inr(tg)}`], ['Rule', safe ? 'Savings alone now reach it, so debt funds are optional' : 'Reruns the plan with the new target'], ['You', 'Pick one']] }; }
+
+    { const m = Math.max(1, T - 3), title = ['Three months to go', 'तीन महीने बाकी'];                 // --- the last three months
+      if (cash === 1) out.glide = { m, kind: 'hold', before: at(m), after: at(m), title, end: steady.end, text: [`You're three months from your ${en}, and your money is already in savings. There's nothing to do.`, `${your} ${hi} बस तीन महीने दूर है और पैसा पहले से सेविंग्स में है। अभी कुछ नहीं करना है।`], trace: [['Rule', 'Already 100% savings, so nothing to move']] };
+      else { const q = run({}, { stay: true }), pre = { ...q.log[m] }, b = mix(pre), z = at(m), amt = z.savings * z.total - pre.savings, less = q.end - steady.end;
+        out.glide = { m, kind: 'move', before: b, after: z, title, amount: amt, less, end: steady.end,
+          text: [`You're three months from your ${en}. We suggest moving ${inr(amt)} from debt funds to savings now, and the rest over the next two months. Debt funds can dip for a few weeks. Savings can't.`,
+            `${your} ${hi} तीन महीने दूर है। ${inr(amt)} अभी डेट से सेविंग्स में लाने का सुझाव है, और बाकी अगले दो महीनों में। डेट फंड कुछ हफ़्तों के लिए गिर सकते हैं, सेविंग्स नहीं।`],
+          gain: ['The money is there on the day', 'उस दिन पैसा तैयार मिलेगा'], give: [`About ${inr(less)} in returns`, `करीब ${inr(less)} का रिटर्न`],
+          options: [{ t: [`Move ${inr(amt)} to savings`, `${inr(amt)} सेविंग्स में लाएँ`], d: ['Then the rest in two steps', 'बाकी दो किस्तों में'] }, { t: ['Leave it in debt funds', 'डेट में ही रहने दें'], d: ['Slightly more return, small risk of a dip', 'थोड़ा ज़्यादा रिटर्न, गिरने का थोड़ा जोखिम'], after: b }],
+          trace: [['Rule', 'Three months left: savings go to one third, then two thirds, then all'], ['AI', 'Writes the reminder in the user’s language'], ['You', 'Approve each move']] }; } }
     return out;
   }
 
-  // Hindi labels for the approval screen. The main sentence (hi) is written beside the English one above.
-  const HM = { Jan: 'जनवरी', Feb: 'फ़रवरी', Mar: 'मार्च', Apr: 'अप्रैल', May: 'मई', Jun: 'जून', Jul: 'जुलाई', Aug: 'अगस्त', Sep: 'सितंबर', Oct: 'अक्टूबर', Nov: 'नवंबर', Dec: 'दिसंबर' };
-  const hiDates = t => String(t).replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, k => HM[k]);
-  function hindi(x, id, p) {
-    const d = m => hiDates(when(m)), T = p.T, sip = x.v ? p.g.sip : p.sip, bike = p.g.item === 'bike' ? 'बाइक' : 'चीज़';
-    const H = {
-      dip: x.v ? { title: 'शेयर 15% गिरे', options: [[`90% डेट, 10% सेविंग्स में लाएँ, ${d(x.delay)} में खरीदें`, `वही ${inr(sip)} महीना`], [`शेयरों से निकालें, ${d(T)} में ही खरीदें`, `${T - x.m} महीने तक ${inr(x.need)} महीना`]], gain: 'शेयर और गिरें तो भी इस पैसे पर असर नहीं', give: 'शेयर जल्दी चढ़े तो वह बढ़त नहीं मिलेगी' } : { title: 'शेयर 15% गिरे' },
-      rally: x.v ? { title: 'शेयर 25% बढ़े', options: [['अभी सुरक्षित करें: 90% डेट, 10% सेविंग्स', `${inr(sip)} महीना डालते रहें`], ['शेयरों में ही रहें', `${inr(x.dn)} से ${inr(x.up)} के बीच कुछ भी हो सकता है`]], gain: `20% गिरावट में ${inr(x.dn)} ही बचते`, give: `शेयर 10% और बढ़े तो करीब ${inr(x.up - x.locked)} कम मिलेंगे` } : { title: 'शेयर 25% बढ़े' },
-      price: { title: `${bike} महँगी हो गई`, options: x.newSip && [[`अब से ${inr(x.newSip)} महीना डालें`, `${inr(x.newSip - sip)} ज़्यादा, ${d(T)} में ही`], [`${inr(sip)} ही रखें, ${d(x.delay)} में खरीदें`, `${x.delay - T} महीने बाद`], [`एक बार ${inr(Math.ceil(x.gap / 100) * 100)} जोड़ें`, 'जैसे बोनस से']], gain: `${d(T)} में ही मिलेगी`, give: x.newSip && `हर महीने ${inr(x.newSip - sip)} ज़्यादा` },
-      rate: { title: 'RBI ने दर 0.5 अंक घटाई' },
-      job: { title: 'दो महीने वेतन नहीं', options: x.newSip && [[`रोकें, फिर ${inr(sip)} रखें, ${d(x.delay)} में खरीदें`, `${x.delay - T} महीने बाद`], [`रोकें, फिर ${inr(x.newSip)} महीना`, `${d(T)} में ही`]], gain: 'कोई जुर्माना नहीं, कुछ बेचना नहीं', give: x.gap && `${inr(x.gap)} बाद में पूरे करने होंगे` },
-      raise: { title: 'वेतन 20% बढ़ा', options: x.newSip && [['प्लान वैसा ही रखें', `${inr(sip)} महीना, ${d(T)}`], [`${inr(x.newSip)} डालें, ${d(x.finish)} में पूरा करें`, `${T - x.finish} महीने पहले`]], gain: `${T - x.finish} महीने पहले`, give: x.newSip && `बढ़े वेतन में से ${inr(x.newSip - sip)}` },
-      gst: { title: `${bike} पर GST घटा`, options: x.newSip && [[`${d(x.finish)} में खरीदें`, `${inr(sip)} महीना रखें`], [`${inr(x.newSip)} महीना डालें`, `${d(T)} में ही`]], gain: `${T - x.finish} महीने पहले`, give: 'कुछ नहीं, दाम घटा है' },
-      glide: { title: 'तीन महीने बाकी', options: x.amount && [[`${inr(x.amount)} सेविंग्स में लाएँ`, 'बाकी दो किस्तों में'], ['डेट में ही रहने दें', 'थोड़ा ज़्यादा रिटर्न, गिरने का थोड़ा जोखिम']], gain: 'उस दिन पैसा तैयार मिलेगा', give: 'रिटर्न थोड़ा कम' }
-    }[id];
-    return Object.assign({}, x, H, x.options ? {} : { options: undefined, gain: undefined, give: undefined });
+  // Runs a tip on this goal. `claim` comes from reader.js
+  function tipCheck(a, m, claim = 'shares') {
+    const now = mix(a.steady.log[m]), end = r => allShares(now.total, a.sip, m, a.T, () => r).end, plan = a.steady.end, target = a.target;
+    const half = E.simulate({ start: now.total * .5, sip: a.sip, months: a.T - m, cash: a.cash }).end;
+    const exit = E.simulate({ ...a.base, sip: a.sip, change: { m, cash: 1 } }).end, stop = E.simulate(a.base, { sip: k => k > m ? 0 : a.sip }).end;
+    return { m, claim, now: now.total, plan, target, up: end(.10), down: end(-.20), half, exit, stop };
   }
 
-  // "Is this tip good for my goal?"
-  function tipCheck(p, m) {
-    const now = mix(p.steady.log[m]), f = r => equityFrom(now.total, p.sip, m, p.T, () => r).end;
-    return { m, now: now.total, plan: p.steady.end, up: f(.10), down: f(-.20), target: p.target };
-  }
-
-  const api = { inr, when, AARAV, buildPlan, moments, tipCheck, equityFrom, mix, hindi, hiDates };
+  const api = { inr, when, hwhen, ITEMS, AARAV, PEOPLE, buildPlan, activate, moments, tipCheck, allShares, mix, split };
   if (typeof module !== 'undefined') module.exports = api; else Object.assign(root.Manzil, api);
 })(typeof window !== 'undefined' ? window : globalThis);
 
-/* Screen renderers: state in, HTML string out. Used by the prototype (live) and the deck (static). */
+/* Reads a goal or a tip typed in everyday English, Hinglish or Hindi, and checks every number before it is shown.
+   This is a small rule-based reader that stands in for the language model, so the demo runs without a server. */
 (function (root) {
-  const M = root.Manzil, { inr, when } = M;
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const pct = x => Math.round(x * 100);
+  const N = { ek: 1, one: 1, a: 1, do: 2, two: 2, teen: 3, three: 3, char: 4, chaar: 4, four: 4, paanch: 5, panch: 5, five: 5, chhe: 6, che: 6, six: 6, saat: 7, seven: 7, aath: 8, eight: 8, nau: 9, nine: 9, das: 10, ten: 10, twelve: 12, barah: 12, bees: 20, twenty: 20, tees: 30, chalis: 40, pachas: 50, pachaas: 50, fifty: 50, dedh: 1.5, dhai: 2.5, adhai: 2.5,
+    'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पाँच': 5, 'पांच': 5, 'छह': 6, 'छः': 6, 'सात': 7, 'आठ': 8, 'नौ': 9, 'दस': 10, 'बारह': 12, 'बीस': 20, 'तीस': 30, 'चालीस': 40, 'पचास': 50, 'डेढ़': 1.5, 'ढाई': 2.5 };
+  const word = Object.keys(N).sort((a, b) => b.length - a.length).join('|');
+  const L = '(?<![\\p{L}\\p{M}\\d.])', Rt = '(?![\\p{L}\\p{M}])';                                  // word edges that also work in Devanagari
+  const rx = (s, f = 'u') => new RegExp(s, f), has = (t, s) => rx(L + '(?:' + s + ')' + Rt).test(t);
+  const BIG = 'lakhs?|lacs?|lac|लाख|crores?|hazaar|hazar|hajar|thousand|हज़ार|हजार|k|l';
+  const size = u => !u ? 1 : /^(l|लाख)/.test(u) ? 1e5 : /^cr/.test(u) ? 1e7 : 1e3;
+  const MONTHS = ['jan(?:uary)?|जनवरी', 'feb(?:ruary)?|फ़रवरी|फरवरी', 'mar(?:ch)?|मार्च', 'apr(?:il)?|अप्रैल', 'may|मई', 'june?|जून', 'july?|जुलाई', 'aug(?:ust)?|अगस्त', 'sep(?:t(?:ember)?)?|सितंबर', 'oct(?:ober)?|अक्टूबर', 'nov(?:ember)?|नवंबर', 'dec(?:ember)?|दिसंबर'];
+  const ITEM = [['wedding', 'wedding|marriage|married|marrying|shaa?di|शादी'], ['deposit', 'deposit|rent|flat|डिपॉज़िट|डिपॉजिट|किराए'], ['course', 'course|certification|degree|classes|fees|कोर्स|फीस|फ़ीस|पढ़ाई'], ['trip', 'trip|travel|holiday|vacation|tour|goa|ghoomne|ghumne|ट्रिप|घूमने|यात्रा'],
+    ['camera', 'camera|dslr|gopro|कैमरा'], ['laptop', 'laptop|macbook|computer|लैपटॉप'], ['phone', 'phone|mobile|iphone|smartphone|फ़ोन|फोन|मोबाइल'], ['scooter', 'scooter|scooty|activa|स्कूटर|स्कूटी'], ['bike', 'bike|motorcycle|bullet|बाइक|मोटरसाइकिल']];
+  const clean = t => String(t).normalize('NFC').toLowerCase().replace(/[०-९]/g, d => d.charCodeAt(0) - 0x966).replace(/(\d),(?=\d)/g, '$1').replace(/₹|rs\.?(?=\s*\d)|inr/g, ' ').replace(/रुपये|रुपए|rupees/g, ' ');
+  const YEAR = 'saal|sal|years?|yrs?|साल|वर्ष', MONTH = 'mahin[ae]|mahino|months?|महीने|महीना|महीनों', PER = `(?:(?:per|a|every|each|har|हर|/)\\s*(?:month|mahin[ae]|महीने|महीना)|monthly|/\\s*m(?:onth)?|mahin[ae]\\s+(?:ka|ke|ki)|महीने\\s+(?:के|का))`;
 
-  function mixBar(a) {
-    const seg = (c, n, v) => v > 0.005 ? `<i class="${c}" style="width:${v * 100}%">${v > .3 ? pct(v) + '% ' + n : v > .07 ? pct(v) + '%' : ''}</i>` : '';
-    return `<div class="mix">${seg('sv', 'savings', a.savings)}${seg('db', 'debt', a.debt)}${seg('eq', 'shares', a.equity)}</div>`;
+  // Other Indian scripts, and Marathi, are declined rather than half-read
+  const other = raw => /[\u0980-\u0dff]/.test(raw) || has(' ' + clean(raw) + ' ', 'आहे|आहेत|मला|हवा|हवी|वर्षात|वर्षांत');
+
+  function readGoal(raw) {
+    if (other(raw)) return { fields: {}, ask: ['price', 'months', 'start', 'sip'], goal: false, lang: 'other' };
+    let t = ' ' + clean(raw) + ' '; const f = {};
+    for (const [k, w] of ITEM) if (has(t, w)) { f.item = k; break; }
+    // the date: "in 2 years", "18 mahine", "by June 2028"
+    let r = t.match(rx(`${L}(\\d+(?:\\.\\d+)?|${word})\\s*(?:${YEAR})${Rt}`));
+    if (r) { f.months = Math.round((N[r[1]] || Number(r[1])) * 12); t = t.replace(r[0], ' | '); }
+    else for (let i = 0; i < 12 && f.months == null; i++) { const q = t.match(rx(`${L}(?:${MONTHS[i]})\\s*(20\\d\\d)`)); if (q) { f.months = (Number(q[1]) - 2027) * 12 + i; t = t.replace(q[0], ' | '); } }
+    if (f.months == null) for (const q of t.matchAll(rx(`${L}(\\d+|${word})\\s*(?:${MONTH})${Rt}`, 'gu'))) { const n = N[q[1]] || Number(q[1]); if (n >= 1 && n <= 120 && !(q[1] === 'a')) { f.months = n; t = t.replace(q[0], ' | '); break; } }
+    if (has(t, 'nothing saved|no savings|zero saved|kuch nahi|कुछ नहीं')) f.start = 0;
+    // amounts: digits or words, with lakh, hazaar or k, and pairs such as "1 lakh 20 hazaar"
+    const one = `(\\d+(?:\\.\\d+)?)\\s*(${BIG})?${Rt}|${L}(${word})\\s*(${BIG})${Rt}`, all = []; let m; const g = rx(`${L}(?:${one})`, 'gu');
+    while ((m = g.exec(t))) { const u = m[2] || m[4], v = (m[1] != null ? Number(m[1]) : N[m[3]]) * size(u), p = all[all.length - 1]; if (p && p.v >= 1e5 && v < 1e5 && u && /^\s*$/.test(t.slice(p.to, m.index))) { p.v += v; p.to = m.index + m[0].length; } else all.push({ v, u, at: m.index, to: m.index + m[0].length }); }
+    const amounts = all.filter(x => x.v >= 300), cut = /[.;|।,]|\sand\s|\saur\s|\sऔर\s/;
+    amounts.forEach((x, i) => { const before = t.slice(i ? amounts[i - 1].to : 0, x.at).split(cut).pop(), rest = t.slice(x.to, i + 1 < amounts.length ? amounts[i + 1].at : undefined), after = rest.split(cut)[0], c = `${before} # ${after}`;
+      if (/salary|sallary|earn|income|kamat|tankhwa|सैलरी|वेतन|कमात/.test(c)) x.role = 'income';
+      else if (rx(`^\\s*(?:${PER}|mahin[ae]${Rt}|महीना${Rt}|monthly)`).test(after) || rx(`(?:${PER})\\s*$`).test(before)) x.role = 'sip';
+      else if (/saved|already|have|jama|bachaye|bacha hai|paas|pass\b|जमा|बचाए|बचत|पास/.test(c)) x.role = 'start'; });
+    for (const x of amounts) if (x.role && f[x.role] == null) f[x.role] = x.v;
+    const open = amounts.filter(x => !x.role).map(x => x.v);
+    if (open.length) { f.price = Math.max(...open); if (open.length === 2 && f.start == null) f.start = Math.min(...open); }
+    // checks: a missing or odd field is asked for, never guessed
+    const ask = ['price', 'months', 'start', 'sip'].filter(k => f[k] == null), goal = !!f.item || (f.price != null && f.months != null);
+    return { fields: f, ask, goal, lang: /[\u0900-\u097f]/.test(raw) ? 'hi' : 'en' };
   }
 
-  // Money against the moving price. Used on Home and on the deck.
-  function pathChart(p, m, o = {}) {
-    const W = o.w || 300, H = o.h || 130, T = p.T, top = Math.max(p.target, p.steady.end) * 1.06, L = p.steady.log, pad = o.pad || { l: 0, r: 0, t: 8, b: 18 };
+  // What is the message asking the person to do?
+  function readTip(raw) {
+    const t = ' ' + clean(raw) + ' ', w = s => rx('(?:' + s + ')').test(t), flags = [];
+    if (w('guarante|pakka|double|2x|3x|risk ?free|fix(?:ed)? return|daily profit|sure ?shot|गारंटी|पक्का|दोगुना|डबल')) flags.push('promise');
+    if (w('last chance|aaj hi|only today|jaldi|hurry|आज ही|जल्दी')) flags.push('hurry');
+    const claim = w('f ?& ?o|futures?|options? trad|call option|put option|intraday|bank ?nifty|leverage|एफ ?एंड ?ओ|इंट्राडे') ? 'fno' : w('crypto|bitcoin|\\bbtc|usdt|memecoin|क्रिप्टो|बिटकॉइन') ? 'crypto'
+      : w('stop (?:your )?(?:the )?(?:sip|saving|paying)|sip (?:band|rok)|(?:sip|किस्त) (?:बंद|रोक)|pause') ? 'stop'
+      : w('exit|sell (?:every|all)|nikal|bech|withdraw|redeem|get out|निकाल|बेच') && !w('mat (?:nikal|bech)|don.?t (?:sell|exit)|मत (?:निकाल|बेच)') ? 'exit'
+      : w('which fund|best fund|kaun ?sa fund|target price|stock tip|will (?:the )?market|कौन ?सा फंड') ? 'pick'
+      : w('equity|shares?|stocks?|small ?cap|mid ?cap|nifty|sensex|market|mutual fund|शेयर|इक्विटी|बाज़ार|मार्केट') ? 'shares' : null;
+    return { claim, flags };
+  }
+
+  /* The number lock. The writer may only use {names}; the engine fills them in.
+     Any other digit, or a name the engine doesn't know, blocks the whole message and a fixed sentence is shown instead. */
+  function fill(draft, facts, fallback) {
+    const loose = draft.replace(/\{\w+\}/g, '').match(/\d[\d,.]*/g) || [], unknown = (draft.match(/\{(\w+)\}/g) || []).map(x => x.slice(1, -1)).filter(k => !(k in facts));
+    const put = s => s.replace(/\{(\w+)\}/g, (_, k) => facts[k]), ok = !loose.length && !unknown.length;
+    return { ok, text: put(ok ? draft : fallback), problem: ok ? null : loose.length ? `It wrote ${loose.join(', ')} itself` : `It used {${unknown[0]}}, which the engine never gave it` };
+  }
+
+  const api = { readGoal, readTip, fill };
+  if (typeof module !== 'undefined') module.exports = api; else Object.assign(root.Manzil, api);
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* The phone screens: plan and state in, HTML out. Used live in the prototype and as still pictures in the deck.
+   p = every way to reach the goal, a = the plan the user picked, s = what is on screen. */
+(function (root) {
+  const M = root.Manzil, { inr, when, hwhen, ITEMS } = M;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pct = x => Math.round(x * 100), pick = s => (en, hi) => s.lang === 'hi' ? hi : en, i2 = s => s.lang === 'hi' ? 1 : 0;
+  const date = (s, m) => s.lang === 'hi' ? hwhen(m) : when(m);
+
+  function mixBar(a, s = {}) {
+    const n = s.lang === 'hi' ? ['सेविंग्स', 'डेट', 'शेयर'] : ['savings', 'debt', 'shares'];
+    const seg = (c, t, v) => v > .005 ? `<i class="${c}" style="width:${v * 100}%">${v > .3 ? pct(v) + '% ' + t : v > .07 ? pct(v) + '%' : ''}</i>` : '';
+    return `<div class="mix">${seg('sv', n[0], a.savings)}${seg('db', n[1], a.debt)}${seg('eq', n[2], a.equity)}</div>`;
+  }
+
+  // Money against the moving price
+  function pathChart(a, m, o = {}) {
+    const W = o.w || 300, H = o.h || 130, T = a.T, L = a.steady.log, top = Math.max(a.target, a.steady.end) * 1.06, pad = o.pad || { l: 0, r: 0, t: 8, b: 18 };
     const x = k => pad.l + k / T * (W - pad.l - pad.r), y = v => pad.t + (1 - v / top) * (H - pad.t - pad.b);
     const line = f => L.map((l, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(f(l, i)).toFixed(1)}`).join('');
     const area = (lo, hi) => line(hi) + L.map((l, i) => L.length - 1 - i).map(i => `L${x(i).toFixed(1)} ${y(lo(L[i], i)).toFixed(1)}`).join('') + 'Z';
-    const c = o.dark === false ? { price: '#0d1f1a', t: '#56665f' } : { price: '#ffffff', t: '#bfe3d6' }, fs = o.fs || 12;
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Money saved against the price of the ${esc(p.g.item)} over ${T} months">
-      <path d="${area(() => 0, l => l.savings)}" fill="#6f7ff5"/><path d="${area(l => l.savings, l => l.total)}" fill="#19b98d"/>
-      <path d="${line((l, i) => p.priceIn(i))}" fill="none" stroke="${c.price}" stroke-width="2" stroke-dasharray="5 4"/>
-      ${m != null ? `<circle cx="${x(m)}" cy="${y(L[m].total)}" r="5" fill="#fff" stroke="#06382d" stroke-width="2"/>` : ''}
-      ${o.extra ? o.extra(x, y) : ''}
-      ${o.axis === false ? '' : `<text x="${x(0)}" y="${H - 4}" font-size="${fs}" fill="${c.t}">${when(0)}</text><text x="${x(T)}" y="${H - 4}" font-size="${fs}" fill="${c.t}" text-anchor="end">${when(T)}</text>`}</svg>`;
+    const c = o.dark === false ? { price: '#0d1f1a', t: '#56665f' } : { price: '#ffffff', t: '#bfe3d6' }, fs = o.fs || 12, d = o.hi ? hwhen : when;
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Money saved against the price over ${T} months">
+      <path d="${area(() => 0, l => l.savings)}" fill="#6f7ff5"/><path d="${area(l => l.savings, l => l.savings + l.debt)}" fill="#19b98d"/>${a.equity ? `<path d="${area(l => l.savings + l.debt, l => l.total)}" fill="#f0642f"/>` : ''}
+      <path d="${line((l, i) => a.priceIn(i))}" fill="none" stroke="${c.price}" stroke-width="2" stroke-dasharray="5 4"/>
+      ${m != null ? `<circle cx="${x(m)}" cy="${y(L[m].total)}" r="5" fill="#fff" stroke="#06382d" stroke-width="2"/>` : ''}${o.extra ? o.extra(x, y) : ''}
+      ${o.axis === false ? '' : `<text x="${x(0)}" y="${H - 4}" font-size="${fs}" fill="${c.t}">${d(0)}</text><text x="${x(T)}" y="${H - 4}" font-size="${fs}" fill="${c.t}" text-anchor="end">${d(T)}</text>`}</svg>`;
   }
 
-  const bar = (t, right = '', back = true) => `<div class="bar">${back ? '<button data-act="back" aria-label="Back">‹</button>' : ''}<b>${t}</b>${right}</div>`;
-  const lang = s => `<button data-act="lang" aria-label="Change language">${s.lang === 'hi' ? 'English' : 'हिंदी'}</button>`;
+  const bar = (s, title, back = true, lang = true) => `<div class="bar">${back ? `<button data-act="back" aria-label="${pick(s)('Back', 'पीछे')}">‹</button>` : ''}<b>${title}</b>${lang ? `<button data-act="lang" aria-label="Change language">${s.lang === 'hi' ? 'English' : 'हिंदी'}</button>` : ''}</div>`;
   const shell = (inner, foot) => `<div class="ph">${inner}${foot ? `<div class="foot">${foot}</div>` : ''}</div>`;
   const mic = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`;
+  const name = (s, g) => { const it = ITEMS[g.item] || ITEMS.goal; return s.lang === 'hi' ? it.hi : it.en; };
+  const your = (s, g) => s.lang === 'hi' ? ((ITEMS[g.item] || {}).f ? 'आपकी' : 'आपका') : 'Your';
+  const seg = (id, v, a, b) => `<span class="seg" role="group"><button data-act="${id}:1" aria-pressed="${v === true}">${a}</button><button data-act="${id}:0" aria-pressed="${v === false}">${b}</button></span>`;
+
+  // What each way of closing the gap is called
+  function optionText(p, o, s) {
+    const g = p.g, t = pick(s), d = date(s, o.T), n = o.T - p.T, late = t(`${n} ${n === 1 ? 'month' : 'months'} later`, `${n} महीने बाद`), end = inr(M.activate(p, o.id).steady.end), safe = o.cash === 1;
+    return {
+      pay: [t(`Pay ${inr(o.sip)} a month`, `${inr(o.sip)} महीना डालें`), t(`Ready in ${d}. No shares. Reaches about ${end}.`, `${d} में तैयार। शेयर नहीं। करीब ${end}।`)],
+      wait: [t(`Keep ${inr(o.sip)} and wait`, `${inr(o.sip)} ही रखें, थोड़ा रुकें`), t(`Ready in ${d}, ${late}. No shares.`, `${d} में तैयार, ${late}। शेयर नहीं।`)],
+      cheaper: [t(`Keep ${inr(o.sip)} and pick a cheaper one`, `${inr(o.sip)} ही रखें, सस्ता विकल्प चुनें`), t(`One that costs ${inr(o.price || 0)} today. Ready in ${d}.`, `जिसका दाम आज ${inr(o.price || 0)} हो। ${d} में तैयार।`)],
+      shares: [t(`Keep ${inr(o.sip)} and add some shares`, `${inr(o.sip)} रखें, कुछ शेयर जोड़ें`), t(`At most ${pct(o.equity || 0)}% in shares. Could end between ${inr(o.lo)} and ${inr(o.hi)}${o.hi < p.target ? ', still short' : ''}.`, `शेयर ज़्यादा से ज़्यादा ${pct(o.equity || 0)}%। ${inr(o.lo)} से ${inr(o.hi)} के बीच${o.hi < p.target ? ', फिर भी कम' : ''}।`)],
+      keep: [t(`Keep ${inr(o.sip)} a month`, `${inr(o.sip)} महीना रखें`), safe ? t(`Ready in ${d}. All in savings, so nothing can dip.`, `${d} में तैयार। सब सेविंग्स में, गिरने का डर नहीं।`) : t(`Ready in ${d}. No shares. Reaches about ${end}.`, `${d} में तैयार। शेयर नहीं। करीब ${end}।`)],
+      sooner: [t(`Keep ${inr(o.sip)} and finish sooner`, `${inr(o.sip)} रखें, जल्दी पूरा करें`), t(`Ready in ${d}, ${p.T - o.T} ${p.T - o.T === 1 ? 'month' : 'months'} early.`, `${d} में तैयार, ${p.T - o.T} महीने पहले।`)],
+      less: [o.sip ? t(`Pay only ${inr(o.sip)} a month`, `सिर्फ़ ${inr(o.sip)} महीना डालें`) : t('Pay nothing more', 'और कुछ न डालें'), t(`Still ready in ${d}.`, `फिर भी ${d} में तैयार।`)]
+    }[o.id];
+  }
+
+  // Which of the three "do you understand this?" questions fits the change. null = a tick box is enough
+  function question(x, after, s) {
+    const t = pick(s), from = x.before;
+    if (from.equity > .5 && after.equity < .01) return { q: t('If shares jump next month, will this money rise with them?', 'अगले महीने शेयर बढ़े, तो क्या यह पैसा भी बढ़ेगा?'), yes: false, why: t('It won’t. That is what you give up for safety.', 'यह पैसा नहीं बढ़ेगा। सुरक्षा के बदले आप यही छोड़ रहे हैं।') };
+    if (after.savings > .99 && from.debt > .2 && x.laterCash !== true) return { q: t('Will savings usually earn less than debt funds?', 'क्या सेविंग्स में डेट फंड से कम कमाई होती है?'), yes: true, why: t('It usually earns less. You are trading return for calm.', 'हाँ, आमतौर पर कम। आप कमाई के बदले सुरक्षा ले रहे हैं।') };
+    if (from.savings > .99 && after.debt > .2) return { q: t('Can debt funds fall for a few weeks?', 'क्या डेट फंड कुछ हफ़्तों के लिए गिर सकते हैं?'), yes: true, why: t('They can. That is the risk you’d be taking on.', 'हाँ, गिर सकते हैं। आप यही जोखिम ले रहे हैं।') };
+    return null;
+  }
 
   const S = {
-    goal(p, s) {
-      const g = p.g, f = (id, v, w) => s.still ? `<b>${v}</b>` : `<input id="${id}" inputmode="numeric" aria-label="${w}" value="${v}">`;
-      return shell(bar('New goal', '', false) + `<div class="body">
-        <h2>What are you saving for?</h2>
-        <textarea id="say" rows="3" aria-label="Describe your goal">${esc(s.text)}</textarea>
-        <div style="display:flex;gap:12px;align-items:center"><button class="mic" data-act="parse" aria-label="Speak">${mic}</button><p class="s">Say it or type it in any language.<br>Tap to read it again.</p></div>
-        <p class="m">Here's what we understood. Tap to fix anything.</p>
+    goal(p, a, s) {
+      const g = s.still ? p.g : s.g, t = pick(s), ask = s.ask || [];
+      const f = (k, v, w) => s.still ? `<b>${v}</b>` : `<input id="f-${k}" inputmode="numeric" aria-label="${w}" value="${g[k] == null ? '' : k === 'months' ? g[k] : inr(g[k]).slice(1)}" placeholder="${t('Needed', 'भरें')}" ${g[k] == null ? 'class="need"' : ''}>`;
+      const blank = ['price', 'months', 'start', 'sip'].some(k => g[k] == null), range = g.months != null && (g.months < 6 || g.months > 36);
+      const note = range ? t('Manzil plans goals that are 6 to 36 months away. Please change the months.', 'मंज़िल 6 से 36 महीने दूर के लक्ष्यों के लिए है। कृपया महीने बदलें।') : s.note || (blank ? t('Some answers are missing. We ask, we never guess.', 'कुछ जानकारी बाकी है। हम अंदाज़ा नहीं लगाते, पूछते हैं।') : t(`Here's what we understood. Tap to fix anything.`, 'हमने यह समझा। कुछ गलत हो तो बदलें।'));
+      return shell(bar(s, t('New goal', 'नया लक्ष्य'), false) + `<div class="body">
+        <h2>${t('What are you saving for?', 'आप किसके लिए बचत कर रहे हैं?')}</h2>
+        <textarea id="say" rows="3" aria-label="${t('Describe your goal', 'अपना लक्ष्य बताएँ')}">${esc(s.text)}</textarea>
+        <div class="talk"><button class="mic" data-act="mic" aria-label="${t('Speak', 'बोलें')}">${mic}</button><button class="btn alt" data-act="parse">${t('Read my goal', 'मेरा लक्ष्य पढ़ें')}</button></div>
+        <p class="m ${range || ask.length || (blank && !s.still) ? 'warn' : ''}">${note}</p>
         <div class="rows">
-          <div><span>Goal</span><b style="text-transform:capitalize">${esc(g.item)}</b></div>
-          <div><span>Price today</span>${f('f-price', s.still ? inr(g.price) : g.price, 'Price today in rupees')}</div>
-          <div><span>Needed in (months)</span>${f('f-months', g.months, 'Months until you need it')}</div>
-          <div><span>Saved so far</span>${f('f-start', s.still ? inr(g.start) : g.start, 'Saved so far in rupees')}</div>
-          <div><span>You can add each month</span>${f('f-sip', s.still ? inr(g.sip) : g.sip, 'Monthly amount in rupees')}</div>
+          <div><span>${t('Goal', 'लक्ष्य')}</span><b class="cap">${esc(name(s, g))}</b></div>
+          <div><span>${t('Price today', 'आज का दाम')}</span>${f('price', inr(g.price), 'Price today in rupees')}</div>
+          <div><span>${t('Needed in (months)', 'कितने महीने में')}</span>${f('months', g.months, 'Months until you need it')}</div>
+          <div><span>${t('Saved so far', 'अब तक की बचत')}</span>${f('start', inr(g.start), 'Saved so far in rupees')}</div>
+          <div><span>${t('You can add each month', 'हर महीने डाल सकते हैं')}</span>${f('sip', inr(g.sip), 'Monthly amount in rupees')}</div>
+        </div></div>`, `<button class="btn" data-act="go:about" ${blank || range ? 'disabled' : ''}>${t('Next', 'आगे')}</button>`);
+    },
+    about(p, a, s) {
+      const g = p.g, t = pick(s), L = p.lim, f = (k, v, w) => s.still ? `<b>${k === 'infl' ? v + '%' : inr(v)}</b>` : `<input id="f-${k}" inputmode="decimal" aria-label="${w}" value="${v == null ? '' : k === 'infl' ? v : inr(v).slice(1)}">`;
+      return shell(bar(s, t('About you', 'आपके बारे में')) + `<div class="body">
+        <h2>${t('A few quick questions', 'कुछ छोटे सवाल')}</h2><p class="m">${t('These set how much risk your plan can take.', 'इनसे तय होता है कि प्लान कितना जोखिम ले सकता है।')}</p>
+        <div class="rows">
+          <div><span>${t('Monthly take-home pay', 'महीने का वेतन')}</span>${f('income', g.income, 'Monthly pay in rupees')}</div>
+          <div><span>${t('Does it change month to month?', 'क्या वेतन घटता-बढ़ता है?')}</span>${seg('varies', g.varies, t('Yes', 'हाँ'), t('No', 'नहीं'))}</div>
+          <div><span>${t('Separate emergency fund?', 'अलग इमरजेंसी फंड है?')}</span>${seg('fund', g.fund, t('Yes', 'हाँ'), t('No', 'नहीं'))}</div>
+          <div><span>${t('Is the date fixed?', 'क्या तारीख पक्की है?')}</span>${seg('fixed', g.fixed, t('Yes', 'हाँ'), t('No', 'नहीं'))}</div>
+          <div><span>${t('Extra you could add in a tight month', 'मुश्किल महीने में और कितना डाल सकते हैं')}</span>${f('spare', g.spare, 'Extra monthly amount in rupees')}</div>
+          <div><span>${t('Its price rises each year by', 'दाम हर साल कितना बढ़ता है')}</span>${s.still ? f('infl', pct(g.infl)) : `<span class="pc">${f('infl', +(g.infl * 100).toFixed(1), 'Yearly price rise in percent')}%</span>`}</div>
         </div>
-        <p class="s">Separate emergency fund? <b>Yes</b><br>Could you add ₹500 more for a few months if you had to? <b>Yes</b></p></div>`, `<button class="btn" data-act="go:check">Check my goal</button>`);
+        <div class="say sm"><b>${t('What this means for your plan', 'आपके प्लान के लिए इसका मतलब')}</b><br>${t(`At least ${pct(L.floor)}% stays in savings.`, `कम से कम ${pct(L.floor)}% सेविंग्स में रहेगा।`)} ${L.blocked === 'fund' ? t('Shares are off until you have an emergency fund.', 'इमरजेंसी फंड बनने तक शेयर बंद रहेंगे।') : L.blocked === 'date' ? t('Shares are off, because the date can’t move if they fall.', 'शेयर बंद रहेंगे, क्योंकि गिरावट हुई तो तारीख नहीं बदल सकती।') : L.share > 0 ? t(`Shares are off unless you ask, and never above ${pct(L.share)}%.`, `शेयर तभी जब आप कहें, और कभी ${pct(L.share)}% से ज़्यादा नहीं।`) : t('Shares are off, because you couldn’t repair a loss in time.', 'शेयर बंद रहेंगे, क्योंकि नुकसान की भरपाई का समय नहीं है।')}</div></div>`, `<button class="btn" data-act="go:check">${t('Check my goal', 'मेरा लक्ष्य जाँचें')}</button>`);
     },
-    check(p) {
-      const g = p.g, short = p.target - p.now.end, ok = short <= 0;
-      const w = v => Math.min(100, v / p.target * 100);
-      return shell(bar('Reality check') + `<div class="body">
-        <h2>${ok ? `Good news. ${inr(g.sip)} a month is enough.` : `At ${inr(g.sip)} a month, you'd be ${inr(short)} short.`}</h2>
-        <p class="m">Your ${esc(g.item)} costs ${inr(g.price)} today. If prices rise ${pct(g.infl)}% a year, it'll be about <b style="color:#0d1f1a">${inr(p.target)}</b> in ${when(p.T)}.</p>
-        <div class="range">
-          <div><span>Price in ${when(p.T)}</span><b>${inr(p.target)}</b><em style="background:#0d1f1a;width:100%"></em></div>
-          <div><span>All in savings, 3% a year</span><b>${inr(p.savingsOnly)}</b><em style="background:#4d5fe8;width:${w(p.savingsOnly)}%"></em></div>
-          <div><span>All in debt funds, 7% a year</span><b>${inr(p.debtOnly)}</b><em style="width:${w(p.debtOnly)}%"></em></div>
-          <div><span>Our mix of the two</span><b>${inr(p.now.end)}</b><em style="background:linear-gradient(90deg,#4d5fe8 10%,#00a37a 10%);width:${w(p.now.end)}%"></em></div>
-        </div>
-        <p class="say">${ok ? `You can reach this without taking any share-market risk. You could even pay a little less.` : `${inr(p.sip - g.sip)} more a month closes this gap with no share-market risk. That's about ${inr((p.sip - g.sip) / 30)} a day.`}</p>
-        <p class="s">Our mix keeps 10% in savings and moves everything to savings in the last three months, so it earns a little less than debt funds alone. Returns are assumptions, not promises.</p></div>`, `<button class="btn" data-act="go:choose">See my options</button>`);
+    check(p, a, s) {
+      const g = p.g, t = pick(s), ok = p.enough, d = date(s, p.T), top = Math.max(p.target, p.ourMix, p.debtOnly), w = v => Math.min(100, v / top * 100), more = p.need - g.sip, wait = p.find('wait');
+      const row = (l, v, c) => `<div><span>${l}</span><b>${inr(v)}</b><em style="background:${c};width:${w(v)}%"></em></div>`;
+      const say = !g.fund ? t(`You have no emergency fund. We suggest building one month's pay, ${inr(g.income)}, before this goal. You can still carry on.`, `आपके पास इमरजेंसी फंड नहीं है। पहले एक महीने का वेतन, ${inr(g.income)}, जमा करने का सुझाव है। आप चाहें तो आगे बढ़ सकते हैं।`)
+        : ok ? t(`You can reach this without any share-market risk.${p.need < g.sip ? ' You could even pay a little less.' : ''}`, `शेयर बाज़ार का जोखिम लिए बिना आप यहाँ पहुँच सकते हैं।`)
+          : p.payOK && p.short <= 0 ? t(`A small cut in interest rates would leave you short. ${inr(more)} more a month gives you room, with no share-market risk.`, `ब्याज दर थोड़ी भी घटी तो कम पड़ जाएगा। हर महीने ${inr(more)} और डालें तो गुंजाइश रहेगी, शेयर बाज़ार के जोखिम के बिना।`)
+          : p.payOK ? t(`${inr(more)} more a month closes this gap with no share-market risk. That's about ${inr(more / 30)} a day.`, `हर महीने ${inr(more)} और डालें तो शेयर बाज़ार के जोखिम के बिना कमी पूरी हो जाएगी। यानी रोज़ करीब ${inr(more / 30)}।`)
+            : t(`Closing this gap would take ${inr(p.need)} a month, ${pct(p.need / g.income)}% of your pay. That's too much, so let's look at ${wait ? 'a later date or a cheaper one' : 'a cheaper one'}.`, `कमी पूरी करने के लिए ${inr(p.need)} महीना चाहिए, यानी वेतन का ${pct(p.need / g.income)}%। यह बहुत ज़्यादा है, इसलिए ${wait ? 'बाद की तारीख या सस्ता विकल्प' : 'सस्ता विकल्प'} देखते हैं।`);
+      return shell(bar(s, t('Reality check', 'सच्चाई की जाँच')) + `<div class="body">
+        <h2>${ok ? t(`Good news. ${inr(g.sip)} a month is enough.`, `अच्छी खबर। ${inr(g.sip)} महीना काफ़ी है।`) : p.short <= 0 ? t(`${inr(g.sip)} a month only just gets there.`, `${inr(g.sip)} महीना बस किसी तरह काफ़ी है।`) : t(`At ${inr(g.sip)} a month, you'd be ${inr(p.short)} short.`, `${inr(g.sip)} महीना डालें तो ${inr(p.short)} कम पड़ेंगे।`)}</h2>
+        <p class="m">${t(`Your ${esc(name(s, g))} costs ${inr(g.price)} today. If prices rise ${+(g.infl * 100).toFixed(1)}% a year, it'll be about <b class="ink">${inr(p.target)}</b> in ${d}.`, `${your(s, g)} ${name(s, g)} का दाम आज ${inr(g.price)} है। साल में ${+(g.infl * 100).toFixed(1)}% बढ़े तो ${d} में करीब <b class="ink">${inr(p.target)}</b> होगा।`)}</p>
+        <div class="range">${row(t(`Price in ${d}`, `${d} में दाम`), p.target, '#0d1f1a')}${row(t('All in savings, 3% a year', 'सब सेविंग्स में, 3% सालाना'), p.savingsOnly, '#4d5fe8')}${row(t('All in debt funds, 7% a year', 'सब डेट फंड में, 7% सालाना'), p.debtOnly, '#7fcdb6')}${row(t('Our mix of the two', 'दोनों का हमारा मिश्रण'), p.ourMix, `linear-gradient(90deg,#4d5fe8 ${pct(p.floor)}%,#00a37a ${pct(p.floor)}%)`)}</div>
+        <p class="say ${g.fund ? '' : 'w'}">${say}</p>
+        <p class="s">${t(`Our mix keeps ${pct(p.floor)}% in savings and moves everything to savings in the last three months, so it earns a little less than debt funds alone. Returns are assumptions, not promises.`, `हमारा मिश्रण ${pct(p.floor)}% सेविंग्स में रखता है और आखिरी तीन महीनों में सब सेविंग्स में लाता है। रिटर्न अनुमान हैं, वादा नहीं।`)}</p></div>`, `<button class="btn" data-act="go:choose">${t('See my options', 'मेरे विकल्प देखें')}</button>`);
     },
-    choose(p, s) {
-      const g = p.g, o = (i, t, d) => `<button class="opt ${s.pick === i ? 'on' : ''}" data-act="pick:${i}"><i></i><b>${t}</b><span>${d}</span></button>`;
-      return shell(bar('Your options') + `<div class="body">
-        <h2>Three ways to get your ${esc(g.item)}</h2>
-        ${o(0, `Pay ${inr(p.sip)} a month${p.affordable ? ' · Suggested' : ''}`, `Ready in ${when(p.T)}. No shares. Reaches about ${inr(p.steady.end)}.`)}
-        ${o(1, `Keep ${inr(g.sip)} and wait`, p.wait ? (p.wait > p.T ? `Ready in ${when(p.wait)}, ${p.wait - p.T} months later. No shares.` : `Ready in ${when(p.T)}. No shares.`) : 'This would take more than six years.')}
-        ${o(2, `Keep ${inr(g.sip)} and add some shares`, `At most ${pct(p.stretch.share)}% in shares. Could end between ${inr(p.stretch.lo)} and ${inr(p.stretch.hi)}${p.stretch.hi < p.target ? ', which is still short' : ''}.`)}
-        <p class="s">${s.pick === 2 ? `You told us you could add ₹500 a month for six months in an emergency. That covers a 40% fall on ${inr(p.lim.rupees)} of shares, so that's the limit.` : `We suggest the option that reaches your date with the least risk. We earn the same whichever you pick.`}</p>
-        ${mixBar(s.pick === 2 ? { savings: .1, debt: .9 - p.stretch.share, equity: p.stretch.share } : { savings: .1, debt: .9, equity: 0 })}
-        <button class="lnk" data-act="go:tip">A friend told me to do something else</button></div>`, `<button class="btn" data-act="go:start">Continue</button>`);
+    choose(p, a, s) {
+      const g = p.g, t = pick(s), L = p.lim, cur = a.id, n = p.options.length;
+      const o = x => { const [h, d] = optionText(p, x, s), best = x.id === p.best; return `<button class="opt ${cur === x.id ? 'on' : ''}" data-act="pick:${x.id}"><i></i><b>${h}${best ? ` · <em>${t('Suggested', 'सुझाव')}</em>` : ''}</b><span>${d}</span></button>`; };
+      return shell(bar(s, t('Your options', 'आपके विकल्प')) + `<div class="body">
+        <h2>${p.enough ? (n > 1 ? t('You have room to choose', 'आपके पास चुनने की गुंजाइश है') : t('Your plan already works', 'आपका प्लान पहले से सही है')) : n > 1 ? t(`What would you change for your ${esc(name(s, g))}?`, 'लक्ष्य के लिए आप क्या बदलेंगे?') : t(`How to reach your ${esc(name(s, g))}`, 'लक्ष्य तक पहुँचने का रास्ता')}</h2>
+        ${p.options.map(o).join('')}
+        <p class="s">${cur === 'shares' ? t(`You said you could add ${inr(g.spare)} extra a month. ${g.varies ? 'Three' : 'Six'} months of that repairs a 40% fall on ${inr(L.rupees)} of shares, so that's your limit.`, `आपने कहा कि आप ${inr(g.spare)} महीना और डाल सकते हैं। ${g.varies ? 'तीन' : 'छह'} महीने में इससे ${inr(L.rupees)} के शेयरों पर 40% गिरावट की भरपाई हो सकती है। यही आपकी सीमा है।`) : t('We suggest the least risky one that reaches your date and fits your pay. We earn the same whichever you pick.', 'हम सबसे कम जोखिम वाला रास्ता सुझाते हैं जो तारीख और वेतन दोनों में बैठे। आप कुछ भी चुनें, हमारी कमाई वही रहती है।')}</p>
+        ${mixBar(M.split(a.cash, a.equity), s)}
+        <button class="lnk" data-act="go:tip">${t('A friend told me to do something else', 'दोस्त ने कुछ और सलाह दी है')}</button></div>`, `<button class="btn" data-act="go:start">${t('Continue', 'आगे बढ़ें')}</button>`);
     },
-    start(p, s) {
-      const g = p.g, sip = s.pick === 0 ? p.sip : g.sip, end = s.pick === 1 && p.wait ? p.wait : p.T, eq = s.pick === 2 ? p.stretch.share : 0;
-      const a = { savings: .1, debt: .9 - eq, equity: eq };
-      return shell(bar('Start your plan') + `<div class="body">
-        <h2>${inr(sip)} a month until ${when(end)}</h2>
-        ${mixBar(a)}
-        <div class="rows"><div><span>Debt funds</span><b>${inr(g.start * a.debt)} now, ${inr(sip * .9)} a month</b></div>
-          <div><span>Savings</span><b>${inr(g.start * .1)} now, ${inr(sip * .1)} a month</b></div>
-          ${eq ? `<div><span>Shares</span><b>${inr(g.start * eq)} now, nothing monthly</b></div>` : ''}
-          <div><span>From ${when(end - 3)}</span><b>Everything moves to savings</b></div></div>
-        <p class="say" style="font-size:15px"><b>What could go wrong.</b> If your money earned only 3% a year, you'd have about ${inr(M.simulate({ start: g.start, sip, months: end, equity: 0, cash: .1 }, { rate: () => .03 }).end)}. We'd warn you early and ask before changing anything.</p>
-        <label class="chk"><input type="checkbox" data-act="ok" ${s.ok ? 'checked' : ''}> I understand returns aren't guaranteed and I can stop at any time.</label>
-        <p class="s">General guidance at asset-class level, based on what you told us. For personal advice, talk to a SEBI-registered adviser.</p></div>`,
-        `<button class="btn" data-act="begin" ${s.ok ? '' : 'disabled'}>Approve ${inr(sip)} AutoPay</button><button class="btn alt" data-act="go:choose">Change something</button>`);
+    start(p, a, s) {
+      const g = a.g, t = pick(s), eq = a.equity, cash = a.cash, debt = Math.max(0, 1 - cash - eq), low = M.simulate({ ...a.base, sip: a.sip }, { rate: () => .03 }).end;
+      const line = (l, x, y) => `<div><span>${l}</span><b>${t(`${inr(x)} now, ${y ? inr(y) + ' a month' : 'nothing monthly'}`, `अभी ${inr(x)}, ${y ? 'हर महीने ' + inr(y) : 'हर महीने कुछ नहीं'}`)}</b></div>`;
+      return shell(bar(s, t('Start your plan', 'प्लान शुरू करें')) + `<div class="body">
+        <h2>${a.sip ? t(`${inr(a.sip)} a month until ${when(a.T)}`, `${hwhen(a.T)} तक ${inr(a.sip)} महीना`) : t(`Nothing more to pay before ${when(a.T)}`, `${hwhen(a.T)} तक और कुछ नहीं देना`)}</h2>
+        ${mixBar(M.split(cash, eq), s)}
+        <div class="rows">${debt > .001 ? line(t('Debt funds', 'डेट फंड'), g.start * debt, a.sip * (1 - cash)) : ''}${line(t('Savings', 'सेविंग्स'), g.start * cash, a.sip * cash)}${eq ? line(t('Shares', 'शेयर'), g.start * eq, 0) : ''}
+          ${cash < 1 ? `<div><span>${t(`From ${when(a.T - 3)}`, `${hwhen(a.T - 3)} से`)}</span><b>${t('Everything moves to savings', 'सब सेविंग्स में जाएगा')}</b></div>` : ''}</div>
+        <p class="say sm"><b>${t('What could go wrong.', 'क्या गलत हो सकता है।')}</b> ${cash < 1 ? t(`If your money earned only 3% a year, you'd have about ${inr(low)}. We'd warn you early and ask before changing anything.`, `अगर पैसा साल में सिर्फ़ 3% कमाए, तो करीब ${inr(low)} होंगे। हम पहले बता देंगे और पूछे बिना कुछ नहीं बदलेंगे।`) : t(`The price could rise faster than we assumed. We check it every month and ask before changing anything.`, `दाम अनुमान से तेज़ बढ़ सकता है। हम हर महीने जाँचते हैं और पूछे बिना कुछ नहीं बदलते।`)}${a.short > 1 ? ` <b>${t(`On this plan you'd still be about ${inr(a.short)} short.`, `इस प्लान में फिर भी करीब ${inr(a.short)} कम पड़ेंगे।`)}</b>` : ''}</p>
+        <label class="chk"><input type="checkbox" data-act="ok" ${s.ok ? 'checked' : ''}> ${t("I understand returns aren't guaranteed and I can stop at any time.", 'मैं समझता/समझती हूँ कि रिटर्न की गारंटी नहीं है और मैं कभी भी रुक सकता/सकती हूँ।')}</label>
+        <p class="s">${t('General guidance at asset-class level, based on what you told us. For personal advice, talk to a SEBI-registered adviser.', 'यह आपकी दी हुई जानकारी पर आधारित सामान्य मार्गदर्शन है। निजी सलाह के लिए SEBI में रजिस्टर्ड सलाहकार से बात करें।')}</p></div>`,
+        `<button class="btn" data-act="begin" ${s.ok ? '' : 'disabled'}>${a.sip ? t(`Approve ${inr(a.sip)} AutoPay`, `${inr(a.sip)} AutoPay मंज़ूर करें`) : t('Approve this plan', 'प्लान मंज़ूर करें')}</button><button class="btn alt" data-act="go:choose">${t('Change something', 'कुछ बदलें')}</button>`);
     },
-    home(p, s) {
-      const m = s.month, l = p.steady.log[m], L = p.steady.log;
-      return shell(bar('Manzil', lang(s), false) + `<div class="body">
-        <div class="hero"><p class="m">${p.g.name}'s ${esc(p.g.item)}</p><p class="big">${inr(l.total)}</p><p class="m">of ${inr(p.target)} by ${when(p.T)}</p>${pathChart(p, m)}</div>
-        <p class="say">${s.lang === 'hi' ? `आप समय पर हैं। अभी कुछ करने की ज़रूरत नहीं है।` : `You're on track. There's nothing to do this month.`}</p>
-        <div class="rows"><div><span>Next payment</span><b>${inr(p.sip)} on 5 ${when(m + 1).split(' ')[0]}</b></div>
-          <div><span>Mix today</span><b>${pct(l.savings / l.total)}% savings, ${pct(l.debt / l.total)}% debt</b></div>
-          <div><span>Price today</span><b>${inr(p.priceIn(m))}, up ${((p.priceIn(m) / p.g.price - 1) * 100).toFixed(1)}%</b></div></div>
-        <button class="lnk" data-act="go:tip">Check a tip before you act on it</button></div>`);
+    home(p, a, s) {
+      const t = pick(s), m = Math.min(s.month, a.T - 1), l = a.steady.log[m], off = a.short > a.target * .01, up = (a.priceIn(m) / a.g.price - 1) * 100, mx = M.mix(l);
+      const parts = [[mx.savings, t('savings', 'सेविंग्स')], [mx.debt, t('debt', 'डेट')], [mx.equity, t('shares', 'शेयर')]].filter(x => x[0] > .005).map(x => `${pct(x[0])}% ${x[1]}`).join(', ');
+      return shell(bar(s, t('Manzil', 'मंज़िल'), false) + `<div class="body">
+        <div class="hero"><p class="m">${a.g.name && s.lang !== 'hi' ? `${esc(a.g.name)}'s` : your(s, a.g)} ${esc(name(s, a.g))}</p><p class="big">${inr(l.total)}</p><p class="m">${t(`of ${inr(a.target)} by ${when(a.T)}`, `${hwhen(a.T)} तक ${inr(a.target)} में से`)}</p>${pathChart(a, m, { hi: s.lang === 'hi' })}</div>
+        <p class="say ${off ? 'w' : ''}">${off ? t(`At this pace you'd be about ${inr(a.short)} short. You chose this plan, and you can change it any time.`, `इस रफ़्तार से करीब ${inr(a.short)} कम पड़ेंगे। यह प्लान आपने चुना है, इसे कभी भी बदल सकते हैं।`) : t(`You're on track. There's nothing to do this month.`, `आप समय पर हैं। इस महीने कुछ करने की ज़रूरत नहीं है।`)}</p>
+        <div class="rows"><div><span>${t('Next payment', 'अगली किस्त')}</span><b>${a.sip ? t(`${inr(a.sip)} on 5 ${when(m + 1).split(' ')[0]}`, `${inr(a.sip)}, 5 ${hwhen(m + 1).split(' ')[0]}`) : t('None needed', 'ज़रूरत नहीं')}</b></div>
+          <div><span>${t('Mix today', 'आज का मिश्रण')}</span><b>${parts}</b></div>
+          <div><span>${t('Price today', 'आज का दाम')}</span><b>${inr(a.priceIn(m))}, ${t(`up ${up.toFixed(1)}%`, `${up.toFixed(1)}% ज़्यादा`)}</b></div></div>
+        <button class="lnk" data-act="go:tip">${t('Check a tip before you act on it', 'किसी सलाह पर चलने से पहले जाँचें')}</button></div>`);
     },
-    moment(p, s) {
-      const hi = s.lang === 'hi', x = hi ? M.hindi(s.mo, s.moId, p) : s.mo, hold = x.kind === 'hold', n = s.opt || 0;
-      const same = pct(x.before.savings) === pct(x.after.savings) && pct(x.before.equity) === pct(x.after.equity);
-      const t = hi ? { why: 'यह सुझाव क्यों?', get: 'फ़ायदा', give: 'नुकसान', now: 'अभी', next: 'बाद में', keep: 'अभी नहीं, प्लान वैसा ही रखें', ok: 'मैं समझता/समझती हूँ कि रिटर्न की गारंटी नहीं है।', done: 'ठीक है' }
-        : { why: 'How we worked this out', get: 'What you get', give: 'What you give up', now: 'Now', next: 'After', keep: 'Not now, keep my plan', ok: "I understand returns aren't guaranteed.", done: 'OK' };
-      return shell(bar(hi ? M.hiDates(when(x.m)) : when(x.m), lang(s)) + `<div class="body">
-        <span class="tag ${hold ? '' : 'w'}" style="align-self:flex-start">${hold ? (hi ? 'कुछ नहीं करना है' : 'Nothing to do') : (hi ? 'आपकी मंज़ूरी चाहिए' : 'Needs your OK')}</span>
-        <h2>${esc(x.title)}</h2>
-        <p style="font-size:15.5px;line-height:1.4">${esc(hi ? M.hiDates(x.hi) : x.en)}</p>
-        ${same ? `<div class="mixrow"><span>${hi ? 'मिश्रण' : 'Mix'}</span>${mixBar(x.after)}</div><p class="s" style="margin-top:-6px">${hi ? 'मिश्रण नहीं बदलेगा।' : 'Your mix stays the same.'}</p>`
-          : `<div style="display:grid;gap:6px"><div class="mixrow"><span>${t.now}</span>${mixBar(x.before)}</div><div class="mixrow"><span>${t.next}</span>${mixBar(x.after)}</div></div>`}
-        ${(x.options || []).map((o, i) => `<button class="opt ${n === i ? 'on' : ''}" data-act="opt:${i}"><i></i><b>${esc(o[0])}</b><span>${esc(o[1])}</span></button>`).join('')}
-        ${x.gain ? `<div class="gg"><div><small>${t.get}</small>${esc(x.gain)}</div><div><small>${t.give}</small>${esc(x.give)}</div></div>` : ''}
-</div>`,
-        hold ? `<button class="btn" data-act="go:home">${t.done}</button>` : `<label class="chk"><input type="checkbox" data-act="ok" ${s.ok ? 'checked' : ''}> ${t.ok}</label><button class="btn" data-act="approve" ${s.ok ? '' : 'disabled'}>${hi ? 'UPI पिन से मंज़ूरी दें' : 'Approve with UPI PIN'}</button><button class="btn alt" data-act="go:home">${t.keep}</button>`);
+    moment(p, a, s) {
+      const x = s.mo, t = pick(s), k = i2(s), hold = x.kind === 'hold', opts = x.options || [], n = Math.min(s.opt || 0, Math.max(0, opts.length - 1)), after = (opts[n] && opts[n].after) || x.after;
+      const same = Math.abs(x.before.savings - after.savings) < .005 && Math.abs(x.before.equity - after.equity) < .005, q = hold || same ? null : question(x, after, s), ready = q ? s.ans === q.yes : s.ok;
+      const gate = q ? `<div class="quiz"><b>${q.q}</b><span class="seg"><button data-act="ans:1" aria-pressed="${s.ans === true}">${t('Yes', 'हाँ')}</button><button data-act="ans:0" aria-pressed="${s.ans === false}">${t('No', 'नहीं')}</button></span>${s.ans != null ? `<small class="${ready ? 'good' : 'bad'}">${ready ? '' : t('Not quite. ', 'ठीक नहीं। ')}${q.why}</small>` : ''}</div>`
+        : `<label class="chk"><input type="checkbox" data-act="ok" ${s.ok ? 'checked' : ''}> ${t("I understand returns aren't guaranteed.", 'मैं समझता/समझती हूँ कि रिटर्न की गारंटी नहीं है।')}</label>`;
+      return shell(bar(s, date(s, x.m)) + `<div class="body">
+        <span class="tag ${hold ? '' : 'w'}">${hold ? t('Nothing to do', 'कुछ नहीं करना है') : t('Needs your OK', 'आपकी मंज़ूरी चाहिए')}</span>
+        <h2>${esc(x.title[k])}</h2><p class="msg">${esc(s.shown || x.text[k])}</p>
+        ${same ? `<div class="mixrow"><span>${t('Mix', 'मिश्रण')}</span>${mixBar(after, s)}</div><p class="s up">${t('Your mix stays the same.', 'मिश्रण नहीं बदलेगा।')}</p>` : `<div class="two-mix"><div class="mixrow"><span>${t('Now', 'अभी')}</span>${mixBar(x.before, s)}</div><div class="mixrow"><span>${t('After', 'बाद में')}</span>${mixBar(after, s)}</div></div>`}
+        ${opts.map((o, i) => `<button class="opt ${n === i ? 'on' : ''}" data-act="opt:${i}"><i></i><b>${esc(o.t[k])}</b><span>${esc(o.d[k])}</span></button>`).join('')}
+        ${x.gain && !hold ? `<div class="gg"><div><small>${t('What you get', 'फ़ायदा')}</small>${esc(x.gain[k])}</div><div><small>${t('What you give up', 'नुकसान')}</small>${esc(x.give[k])}</div></div>` : ''}</div>`,
+        hold ? `<button class="btn" data-act="go:home">${t('OK', 'ठीक है')}</button>` : `${gate}<button class="btn" data-act="approve" ${ready ? '' : 'disabled'}>${t('Approve with UPI PIN', 'UPI पिन से मंज़ूरी दें')}</button><button class="btn alt" data-act="go:home">${t('Not now, keep my plan', 'अभी नहीं, प्लान वैसा ही रखें')}</button>`);
     },
-    tip(p, s) {
-      const t = M.tipCheck(p, s.month || Math.round(p.T / 2)), w = v => Math.min(100, v / Math.max(t.up, t.target) * 100);
-      return shell(bar('Check a tip', lang(s)) + `<div class="body">
-        <h2>${s.lang === 'hi' ? 'क्या यह सलाह आपके लक्ष्य के लिए ठीक है?' : 'Is this tip good for your goal?'}</h2>
-        <p class="bubble">${esc(s.tip)}</p>
-        <p class="m">${s.lang === 'hi' ? 'दावा: सारा पैसा शेयरों में डालो।' : 'The claim: move everything to shares.'}</p>
-        <div class="range">
-          <div><span>Price in ${when(p.T)}</span><b>${inr(t.target)}</b><em style="background:#0d1f1a;width:${w(t.target)}%"></em></div>
-          <div><span>Your plan now</span><b>${inr(t.plan)}</b><em style="width:${w(t.plan)}%"></em></div>
-          <div><span>Tip, if shares rise 10%</span><b>${inr(t.up)}</b><em style="background:#f0642f;width:${w(t.up)}%"></em></div>
-          <div><span>Tip, if shares fall 20%</span><b>${inr(t.down)}</b><em style="background:#f0642f;width:${w(t.down)}%"></em></div></div>
-        <p class="say">${s.lang === 'hi' ? `अगर सलाह सही निकली तो ${inr(t.up - t.plan)} ज़्यादा मिलेंगे। गलत निकली तो ${inr(t.target - t.down)} कम पड़ेंगे और बाइक टल जाएगी।` : `If the tip is right, you gain ${inr(t.up - t.plan)}. If it's wrong, you're ${inr(t.target - t.down)} short and the ${esc(p.g.item)} has to wait.`}</p>
-        <p class="s">No one can know which will happen. The rise and fall here are examples, not forecasts.</p></div>`,
-        `<button class="btn" data-act="go:home">Keep my plan</button><button class="btn alt" data-act="go:home">Talk to a registered adviser</button>`);
+    tip(p, a, s) {
+      const t = pick(s), r = M.readTip(s.tip), c = r.claim, x = M.tipCheck(a, Math.min(s.month || Math.round(a.T / 2), a.T - 1), c), top = Math.max(x.up, x.target, x.plan), it = esc(name(s, a.g));
+      const row = (l, v, col) => `<div><span>${l}</span><b>${inr(v)}</b><em style="background:${col};width:${Math.min(100, v / top * 100)}%"></em></div>`, base = row(t(`Price in ${when(a.T)}`, `${hwhen(a.T)} में दाम`), x.target, '#0d1f1a') + row(t('Your plan now', 'आपका प्लान'), x.plan, '#00a37a');
+      const gap = v => Math.max(0, x.target - v), miss = v => gap(v) > 0 ? t(`${inr(gap(v))} short`, `${inr(gap(v))} कम`) : t('still enough', 'फिर भी काफ़ी');
+      const R = {
+        shares: [t('The claim: move everything to shares.', 'दावा: सारा पैसा शेयरों में डालो।'), base + row(t('Tip, if shares rise 10%', 'सलाह, शेयर 10% बढ़े तो'), x.up, '#f0642f') + row(t('Tip, if shares fall 20%', 'सलाह, शेयर 20% गिरे तो'), x.down, '#f0642f'),
+          t(`If the tip is right, you'd have ${inr(Math.abs(x.up - x.plan))} ${x.up >= x.plan ? 'more' : 'less'}. If it's wrong, you're ${miss(x.down)}${gap(x.down) ? ` and the ${it} has to wait` : ''}.`, `सलाह सही निकली तो ${inr(Math.abs(x.up - x.plan))} ${x.up >= x.plan ? 'ज़्यादा' : 'कम'} मिलेंगे। गलत निकली तो ${miss(x.down)}${gap(x.down) ? ' पड़ेंगे और लक्ष्य टल जाएगा' : ''}।`)],
+        exit: [t('The claim: take your money out now.', 'दावा: पैसा अभी निकाल लो।'), base + row(t('Tip, all in savings', 'सलाह, सब सेविंग्स में'), x.exit, '#4d5fe8'),
+          a.equity ? t(`Only a small part of your money is in shares. Taking everything out would leave you ${miss(x.exit)}.`, `आपका थोड़ा ही पैसा शेयरों में है। सब निकालने पर ${miss(x.exit)}।`) : t(`Your money isn't in shares, so a market fall is no reason to exit. Moving it all to savings would leave you ${miss(x.exit)}.`, `आपका पैसा शेयरों में नहीं है, इसलिए गिरावट से निकलने की वजह नहीं बनती। सब सेविंग्स में लाने पर ${miss(x.exit)}।`)],
+        stop: [t('The claim: stop your monthly payment.', 'दावा: हर महीने की किस्त बंद करो।'), base + row(t('Tip, no more payments', 'सलाह, किस्त बंद'), x.stop, '#f0642f'), t(`Stopping now leaves you ${miss(x.stop)}. If money is tight, pause for a month or two instead.`, `अभी बंद करने पर ${miss(x.stop)}। पैसे की तंगी हो तो एक-दो महीने रोक सकते हैं।`)],
+        fno: [t('The claim: trade F&O or intraday.', 'दावा: F&O या इंट्राडे में लगाओ।'), base + row(t('If half of it were lost', 'अगर आधा पैसा डूबे'), x.half, '#f0642f'), t(`Losing half would leave you ${miss(x.half)}. Manzil has no way to do this, on purpose.`, `आधा डूबा तो ${miss(x.half)}। मंज़िल में इसका विकल्प जान-बूझकर नहीं है।`)],
+        crypto: [t('The claim: put it in crypto.', 'दावा: क्रिप्टो में लगाओ।'), base + row(t('If half of it were lost', 'अगर आधा पैसा डूबे'), x.half, '#f0642f'), t(`Losing half would leave you ${miss(x.half)}. Manzil has no way to do this, on purpose.`, `आधा डूबा तो ${miss(x.half)}। मंज़िल में इसका विकल्प जान-बूझकर नहीं है।`)],
+        pick: [t('It asks for a fund, a stock or a forecast.', 'यह फंड, शेयर या भविष्यवाणी के बारे में है।'), base, t(`We can't name a fund or predict a price. What we can say is whether your ${it} plan works, and it ${x.plan >= x.target ? 'does' : 'is ' + miss(x.plan)}.`, `हम फंड का नाम या भविष्य का दाम नहीं बता सकते। इतना बता सकते हैं कि आपका प्लान ${x.plan >= x.target ? 'ठीक चल रहा है' : miss(x.plan) + ' है'}।`)]
+      }[c] || [t("We couldn't find any advice in this message.", 'इस मैसेज में हमें कोई सलाह नहीं मिली।'), base, t('Paste the forward, or type what your friend said.', 'मैसेज पेस्ट करें, या दोस्त ने जो कहा वह लिखें।')];
+      const flags = r.flags.map(f => `<span class="tag w">${f === 'promise' ? t('It promises a return. No one can', 'यह रिटर्न का वादा करता है। कोई नहीं कर सकता') : t('It rushes you', 'यह जल्दबाज़ी कराता है')}</span>`).join(' ');
+      return shell(bar(s, t('Check a tip', 'सलाह जाँचें')) + `<div class="body">
+        <h2>${t('Is this tip good for your goal?', 'क्या यह सलाह आपके लक्ष्य के लिए ठीक है?')}</h2>
+        ${s.still ? `<p class="bubble">${esc(s.tip)}</p>` : `<textarea id="tiptext" class="bubble" rows="3" aria-label="${t('Paste the message', 'मैसेज पेस्ट करें')}">${esc(s.tip)}</textarea><button class="btn alt thin" data-act="readtip">${t('Check this message', 'यह मैसेज जाँचें')}</button>`}
+        ${flags ? `<div>${flags}</div>` : ''}<p class="m">${R[0]}</p><div class="range">${R[1]}</div><p class="say">${R[2]}</p>
+        <p class="s">${t('No one can know what markets will do. Rises and falls here are examples, not forecasts.', 'बाज़ार क्या करेगा, कोई नहीं जानता। यहाँ के आँकड़े उदाहरण हैं, भविष्यवाणी नहीं।')}</p></div>`,
+        `<button class="btn" data-act="go:home">${t('Keep my plan', 'मेरा प्लान रखें')}</button><button class="btn alt" data-act="adviser">${t('Talk to a registered adviser', 'रजिस्टर्ड सलाहकार से बात करें')}</button>`);
     },
-    done(p, s) {
-      const x = s.mo, o = x && x.options && x.options[s.opt || 0];
-      return shell(bar('Done', '', false) + `<div class="body" style="justify-content:center">
-        <svg width="76" height="76" viewBox="0 0 76 76"><circle cx="38" cy="38" r="36" fill="#d9f4ea"/><path d="M23 39l11 11 20-23" fill="none" stroke="#00a37a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <h2>${x ? esc(o[0]) : `Your plan starts in ${when(1)}`}</h2>
-        <p class="m">${x ? 'We saved a copy of what you approved and why. You can undo it until 9 pm today.' : `${inr(s.pick === 0 ? p.sip : p.g.sip)} a month by AutoPay. Your bank will remind you a day before each payment.`}</p></div>`, `<button class="btn" data-act="go:home">Go to my goal</button>`);
+    done(p, a, s) {
+      const x = s.mo, t = pick(s), o = x && x.options && x.options[s.opt || 0], adv = s.adviser;
+      return shell(bar(s, adv ? t('Adviser', 'सलाहकार') : t('Done', 'हो गया'), false) + `<div class="body mid">
+        ${adv ? '' : '<svg width="76" height="76" viewBox="0 0 76 76"><circle cx="38" cy="38" r="36" fill="#d9f4ea"/><path d="M23 39l11 11 20-23" fill="none" stroke="#00a37a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>'}
+        <h2>${adv ? t('Your plan stays as it is while you ask', 'पूछने तक आपका प्लान वैसा ही रहेगा') : x ? esc(o.t[i2(s)]) : t(`Your plan starts in ${when(1)}`, `आपका प्लान ${hwhen(1)} से शुरू होगा`)}</h2>
+        <p class="m">${adv ? t('In the full product this opens a chat with a SEBI-registered adviser, who can see your goal only if you share it.', 'पूरे प्रोडक्ट में यहाँ SEBI में रजिस्टर्ड सलाहकार से बात होगी। आप शेयर करें तभी वे आपका लक्ष्य देख पाएँगे।') : x ? t('We saved a copy of what you approved and why. You can undo it until 9 pm today.', 'आपने क्या और क्यों मंज़ूर किया, हमने इसकी कॉपी रख ली है। आज रात 9 बजे तक आप इसे बदल सकते हैं।') : a.sip ? t(`${inr(a.sip)} a month by AutoPay. You'll get a reminder a day before each payment.`, `हर महीने ${inr(a.sip)} AutoPay से। हर किस्त से एक दिन पहले याद दिलाया जाएगा।`) : t('Nothing more to pay. We check the price every month.', 'और कुछ नहीं देना। हम हर महीने दाम जाँचेंगे।')}</p></div>`, `<button class="btn" data-act="go:home">${t('Go to my goal', 'मेरे लक्ष्य पर जाएँ')}</button>`);
     }
   };
-  Object.assign(M, { screens: S, mixBar, pathChart, esc });
-})(window);
+  Object.assign(M, { screens: S, mixBar, pathChart, esc, optionText, question });
+})(typeof window !== 'undefined' ? window : globalThis);
 
+/* Runs the prototype: keeps the state, handles taps and redraws the phone and the side panels. */
 {
-const M = Manzil, $ = i => document.getElementById(i);
-const s = { screen: 'goal', text: 'Do saal mein bike leni hai, 1.2 lakh ki hai. 40 hazaar bachaye hain, 3000 mahina daal sakta hoon.', pick: 0, ok: false, lang: 'en', month: 12, path: 'steady', mo: null, moId: null, opt: 0,
-  g: {}, tip: 'Bhai, market gira hua hai. Sab paisa equity mein daal do, 6 mahine mein double!' };
-let p = M.buildPlan(s.g);
-const flow = [['goal', 'Describe the goal'], ['check', 'Reality check'], ['choose', 'Pick a plan'], ['start', 'Approve the start'], ['home', 'Home'], ['tip', 'Check a tip']];
-const events = [['dip', 'Shares fall 15%'], ['rally', 'Shares rise 25%'], ['price', 'The price jumps'], ['rate', 'RBI cuts rates'], ['job', 'Two months without a job'], ['raise', 'A 20% raise'], ['gst', 'GST on it is cut'], ['glide', 'Three months to go']];
-const traces = {
-  goal: [['AI', 'Turns everyday words, in any language, into five fields'], ['AI', 'Looks up today’s price and how fast it has been rising'], ['You', 'Fix anything it got wrong']],
-  check: [['Rule', 'Price on the date = today’s price × yearly rise'], ['Rule', 'Runs the plan on savings and debt funds only'], ['AI', 'Says the answer in plain words']],
-  choose: [['Rule', 'Lists every way to close the gap: pay more, wait, or limited equity'], ['Rule', 'Equity limit = the smaller of the time limit and what you could repair after a 40% fall'], ['Rule', 'Suggests the least risky option that meets the date and costs under 20% of income'], ['You', 'Choose']],
-  start: [['Rule', 'Sets the split, the monthly amount and the final move to savings'], ['You', 'Approve. Nothing moves before this']],
-  home: [['Rule', 'Checks the gap every month'], ['AI', 'Writes the update. Most months it says there’s nothing to do']],
-  tip: [['AI', 'Pulls the claim out of a message, screenshot or video link'], ['Rule', 'Runs the claim on your goal, both ways'], ['AI', 'Explains the result. It never says what the market will do'], ['You', 'Decide']],
-  done: [['You', 'Approved it'], ['Rule', 'Saves the numbers, the reason and the time for audit']]
-};
-const num = v => Math.max(0, Number(String(v).replace(/[^\d.]/g, '')) || 0);
-// Small scripted stand-in for the language model that reads the goal
-function parse(t) {
-  t = t.toLowerCase().replace(/,/g, ''); const g = {}, big = { lakh: 1e5, lac: 1e5, hazaar: 1e3, hazar: 1e3, thousand: 1e3, k: 1e3 };
-  const W = { ek: 1, do: 2, teen: 3, one: 1, two: 2, three: 3 };
-  let r = t.match(/(\d+(?:\.\d+)?|ek|do|teen|one|two|three)\s*(saal|years?|sal)\b/); if (r) g.months = (W[r[1]] || Number(r[1])) * 12;
-  if (!r && (r = t.match(/(\d+)\s*(months?|mahine)\b/))) g.months = Number(r[1]);
-  r = t.match(/\b(bike|scooter|laptop|camera|phone|trip|course|wedding|deposit)\b/); if (r) g.item = r[1];
-  const a = [...t.matchAll(/(\d+(?:\.\d+)?)\s*(lakh|lac|hazaar|hazar|thousand|k\b)?/g)].map(x => ({ v: Number(x[1]) * (big[x[2]] || 1), after: t.slice(x.index, x.index + 40) })).filter(x => x.v >= 300);
-  const sip = a.find(x => /^\S+\s*(k|thousand|hazaar)?\s*(a |per |har |\/)?\s*(month|mahina|mahine)/.test(x.after)); if (sip) g.sip = sip.v;
-  const rest = a.filter(x => x !== sip).map(x => x.v); if (rest.length) { g.price = Math.max(...rest); if (rest.length > 1) g.start = Math.min(...rest); }
-  return g;
+  const M = Manzil, $ = i => document.getElementById(i), T = (en, hi) => s.lang === 'hi' ? hi : en;
+  const PEOPLE = {
+    aarav: { label: 'Aarav, sales, Indore', note: 'From the brief', text: 'Do saal mein bike leni hai, 1.2 lakh ki hai. 40 hazaar bachaye hain, 3000 mahina daal sakta hoon.', g: M.PEOPLE.aarav },
+    riya: { label: 'Riya, camera, Pune', note: 'From the brief', text: 'I need a camera in two years. It costs 80,000 today and I have 60,000 saved.', g: M.PEOPLE.riya },
+    imran: { label: 'Imran, delivery partner', note: 'Pay goes up and down', text: 'Ek saal mein laptop lena hai 45 hazaar ka, 12 hazaar jama hai, 2500 mahina daal dunga', g: M.PEOPLE.imran },
+    kavya: { label: 'Kavya, sister’s wedding', note: 'Fixed date, no emergency fund', text: 'बहन की शादी में एक लाख देने हैं, 18 महीने बाद, 30 हज़ार बचाए हैं, हर महीने 4,000 डाल सकती हूँ', g: M.PEOPLE.kavya }
+  };
+  const s = { screen: 'goal', who: 'aarav', text: PEOPLE.aarav.text, g: { ...PEOPLE.aarav.g }, pick: null, ok: false, ans: null, opt: 0, lang: 'en', month: 12, path: 'plan', mo: null, moId: null, slip: false, ask: [], note: '', adviser: false,
+    tip: 'Bhai, market gira hua hai. Sab paisa equity mein daal do, 6 mahine mein double!' };
+  let p, a;
+  const FLOW = [['goal', 'Say the goal'], ['about', 'About you'], ['check', 'Reality check'], ['choose', 'Pick a plan'], ['start', 'Approve the start'], ['home', 'Home'], ['tip', 'Check a tip']];
+  const EVENTS = () => { const it = (M.ITEMS[s.g.item] || M.ITEMS.goal).en, bike = ['bike', 'scooter'].includes(s.g.item); return [['dip', 'Shares fall 15%'], ['rally', 'Shares rise 25%'], ['price', `The ${it} gets dearer`], ['rate', 'The RBI cuts rates'], ['job', 'Two months without pay'], ['raise', 'A 20% raise'], ['gst', bike ? 'GST on it is cut' : `The ${it} gets cheaper`], ['glide', 'Three months to go']]; };
+  const TRACES = {
+    goal: [['AI', 'Turns everyday words into a price, a date and monthly savings'], ['Rule', 'Checks every field. Anything missing is asked for, never guessed'], ['You', 'Fix anything it got wrong']],
+    about: [['Rule', 'Turns your answers into two limits: the least kept in savings and the most allowed in shares'], ['AI', 'Estimates how fast this item’s own price rises'], ['You', 'Change any answer and watch the limits move']],
+    check: [['Rule', 'Price on the date = today’s price × its yearly rise'], ['Rule', 'Runs the plan on savings and debt funds only'], ['AI', 'Says the answer in plain words']],
+    choose: [['Rule', 'Lists every way to close the gap: pay more, wait, go cheaper or limited shares'], ['Rule', 'Every plan must still work if debt funds earn 0.5 points less'], ['Rule', 'Suggests the least risky one that meets the date and fits your pay'], ['You', 'Choose']],
+    start: [['Rule', 'Sets the split, the payment and the final move to savings'], ['You', 'Approve. Nothing moves before this']],
+    home: [['Rule', 'Checks the gap every month'], ['AI', 'Writes the update. Most months it says there’s nothing to do']],
+    tip: [['AI', 'Pulls the claim out of a message, screenshot or reel'], ['Rule', 'Runs that claim on your goal'], ['AI', 'Explains the result. It never says what the market will do'], ['You', 'Decide']],
+    done: [['You', 'Approved it'], ['Rule', 'Saves the numbers, the reason and the time, so it can be audited']]
+  };
+  const num = v => { const n = String(v).replace(/[^\d.]/g, ''); return n === '' ? null : Number(n); };
+  const goalReady = () => ['price', 'months', 'start', 'sip'].every(k => s.g[k] != null) && s.g.price >= 1000 && s.g.months >= 6 && s.g.months <= 36;
+  const youReady = () => s.g.income > 0 && ['varies', 'fund', 'fixed'].every(k => s.g[k] != null);
+  function plan() { if (!goalReady()) return; const g = { ...s.g, months: Math.round(s.g.months), income: s.g.income || 35000, spare: s.g.spare || 0, infl: s.g.infl == null ? .05 : s.g.infl }; p = M.buildPlan(g); a = M.activate(p, p.find(s.pick) ? s.pick : p.best); s.month = Math.max(1, Math.round(a.T / 2)); }
+
+  // The writer's draft has names where the numbers go. The number lock fills them in, or blocks the draft
+  function write(x) {
+    const k = s.lang === 'hi' ? 1 : 0, facts = {}, count = {}, kinds = [['money', /₹[\d,]+/y], ['percent', /\d+(?:\.\d+)?%/y], ['date', /(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|[\u0900-\u097f]+) 20\d\d/y], ['points', /\d+(?:\.\d+)? (?:points|अंक)/y], ['time', /\d+ (?:months?|महीने|महीना)/y], ['number', /\d+(?:\.\d+)?/y]];
+    let draft = '', t = x.text[k];
+    for (let i = 0; i < t.length;) { let hit = null; const edge = i === 0 || !/[\p{L}\p{M}]/u.test(t[i - 1]); if (/[₹\d]/.test(t[i]) || (edge && /[\p{L}]/u.test(t[i]))) for (const [n, r] of kinds) { r.lastIndex = i; const m = r.exec(t); if (m) { hit = [n, m[0]]; break; } } if (hit) { count[hit[0]] = (count[hit[0]] || 0) + 1; const id = hit[0] + count[hit[0]]; facts[id] = hit[1]; draft += `{${id}}`; i += hit[1].length; } else draft += t[i++]; }
+    if (s.slip) { const id = Object.keys(facts).find(n => /^money/.test(n)) || Object.keys(facts)[0]; if (id) { const wrong = /^money/.test(id) ? M.inr(num(facts[id]) * 1.1) : '12%'; draft = draft.replace(`{${id}}`, wrong); } else draft += ' 12%'; }
+    Object.assign(facts, { when: k ? M.hwhen(a.T) : M.when(a.T), price: M.inr(x.target || a.target), reach: M.inr(x.locked || (x.kind === 'hold' && x.end) || a.steady.end) });
+    const safe = k ? 'आपके लक्ष्य पर असर डालने वाला एक बदलाव हुआ है। {when} में दाम: {price}। अभी के प्लान से: {reach}। नीचे देखें कि आप क्या कर सकते हैं।' : 'Something changed that affects your goal. Price in {when}: {price}. Your plan reaches: {reach}. See below for what you can do.';
+    return { draft, filled: Object.values(count).reduce((x, y) => x + y, 0), ...M.fill(draft, facts, safe) };
+  }
+
+  const btn = (attr, on, label, note = '', off = false) => `<button ${attr} aria-pressed="${on}" ${off ? 'disabled' : ''}>${label}${note ? `<small>${note}</small>` : ''}</button>`;
+  function draw(keep) {
+    const body = document.querySelector('.ph .body'), top = keep && body ? body.scrollTop : 0, el = document.activeElement, mark = el && el.closest('#phone') && (el.dataset.act ? `[data-act="${el.dataset.act}"]` : el.id && '#' + el.id);
+    let w = null; if (s.screen === 'moment') { w = write(s.mo); s.shown = w.text; }
+    $('phone').innerHTML = M.screens[s.screen](p, a, s); $('phone').lang = s.lang;
+    if (s.screen === 'about' && !youReady()) document.querySelector('.ph .foot .btn').disabled = true;
+    if (keep) document.querySelector('.ph .body').scrollTop = top;
+    if (mark) { const f = document.querySelector('#phone ' + mark); if (f) f.focus({ preventScroll: true }); }
+    $('people').innerHTML = Object.entries(PEOPLE).map(([k, v]) => btn(`data-who="${k}"`, s.who === k, v.label, v.note)).join('');
+    $('flow').innerHTML = FLOW.map(([k, t]) => btn(`data-go="${k}"`, s.screen === k, t)).join('');
+    $('path').innerHTML = btn('data-path="plan"', s.path === 'plan', 'On this plan') + btn('data-path="tip"', s.path === 'tip', 'All in shares, on a tip');
+    $('events').innerHTML = EVENTS().map(([k, t]) => btn(`data-ev="${k}"`, s.screen === 'moment' && s.moId === k, t, '', !goalReady() || (s.path === 'tip' && k !== 'dip' && k !== 'rally'))).join('');
+    $('trace').innerHTML = (s.screen === 'moment' ? s.mo.trace : TRACES[s.screen]).map(([w, t]) => `<li><b class="${w}">${w}</b><span>${M.esc(t)}</span></li>`).join('');
+    $('lock').hidden = !w;
+    if (w) $('lock').innerHTML = `<h2>The number lock</h2><p class="small">The AI writes the sentence but may not write a number. It leaves a name, and the engine fills it in.</p><p class="draft" lang="${s.lang}">${M.esc(w.draft).replace(/\{(\w+)\}/g, '<b>{$1}</b>')}</p><p class="${w.ok ? 'pass' : 'stop'}"><b>${w.ok ? 'Passed.' : 'Blocked.'}</b> ${w.ok ? `The engine filled in ${w.filled} ${w.filled === 1 ? 'number' : 'numbers'}.` : `${M.esc(w.problem)}. The phone shows a fixed sentence instead.`}</p><button data-slip="1" aria-pressed="${s.slip}">${s.slip ? 'Put the correct draft back' : 'Make the AI write a wrong number'}</button>`;
+  }
+  // Typing updates the plan without redrawing the boxes, so the cursor stays put
+  function typed(e) {
+    const id = e.target.id; if (id === 'say') { s.text = e.target.value; return; } if (id === 'tiptext') { s.tip = e.target.value; return; }
+    if (!/^f-/.test(id)) return; const k = id.slice(2), v = num(e.target.value); s.g[k] = k === 'infl' ? (v == null ? null : Math.min(30, v) / 100) : v; s.who = null; s.pick = null; e.target.classList.toggle('need', v == null); plan();
+    const t = document.createElement('div'); t.innerHTML = M.screens[s.screen](p, a, s); for (const q of ['.say', '.warn, .body > p.m']) { const x = document.querySelector('#phone ' + q), y = t.querySelector(q); if (x && y) { x.innerHTML = y.innerHTML; x.className = y.className; } }
+    document.querySelector('.ph .foot .btn').disabled = s.screen === 'goal' ? !goalReady() : !goalReady() || !youReady();
+  }
+  function go(k) {
+    if (k !== 'goal' && !goalReady()) k = 'goal'; else if (!['goal', 'about'].includes(k) && !youReady()) k = 'about';
+    Object.assign(s, { ok: false, ans: null, adviser: false, screen: k }); if (k !== 'done') s.mo = null; if (k !== 'goal') { s.note = ''; s.ask = []; } draw();
+  }
+  function fire(id) { if (!youReady()) return go('about'); const all = M.moments(a, s.path); s.mo = all[id]; Object.assign(s, { moId: id, opt: 0, ok: false, ans: null, month: Math.min(s.mo.m, a.T - 1), screen: 'moment' }); draw(); }
+  function read() {
+    const r = M.readGoal(s.text), f = r.fields, it = f.item || (r.goal ? 'goal' : null);
+    s.who = null; s.pick = null;
+    s.g = { name: null, item: it || 'goal', price: f.price ?? null, months: f.months ?? null, start: f.start ?? null, sip: f.sip ?? null, income: f.income ?? null, varies: null, fund: null, fixed: null, spare: null, infl: M.ITEMS[it || 'goal'].rise };
+    s.ask = r.ask; const need = { price: ['price', 'दाम'], months: ['date', 'तारीख'], start: ['savings so far', 'अब तक की बचत'], sip: ['monthly amount', 'हर महीने की रकम'] }, list = r.ask.map(k => need[k][s.lang === 'hi' ? 1 : 0]);
+    s.note = r.lang === 'other' ? T('This demo reads English, Hindi and Hinglish. The full product would read more languages. Please fill in the boxes.', 'यह डेमो अंग्रेज़ी, हिंदी और हिंग्लिश पढ़ता है। कृपया नीचे भरें।')
+      : !r.goal ? T("We couldn't find a goal in that. Tell us what you want, what it costs and when you need it.", 'इसमें हमें कोई लक्ष्य नहीं मिला। बताएँ कि क्या चाहिए, कितने का है और कब तक।')
+        : list.length ? T(`We didn't catch your ${list.join(list.length === 2 ? ' and ' : ', ')}. Please fill it in.`, `यह समझ नहीं आया: ${list.join(', ')}। कृपया भरें।`) : '';
+    plan(); draw();
+  }
+  function listen() {
+    const R = window.SpeechRecognition || window.webkitSpeechRecognition, say = t => { s.note = t; s.ask = ['x']; draw(); };
+    if (!R) return say(T("Voice doesn't work in this browser. Please type instead.", 'इस ब्राउज़र में आवाज़ काम नहीं करती। कृपया टाइप करें।'));
+    const r = new R(); r.lang = s.lang === 'hi' ? 'hi-IN' : 'en-IN'; r.interimResults = false; let got = false;
+    r.onresult = e => { got = true; s.text = e.results[0][0].transcript; read(); }; r.onerror = () => { got = true; say(T("We couldn't hear that. Check the microphone, or type instead.", 'सुनाई नहीं दिया। माइक जाँचें या टाइप करें।')); }; r.onend = () => { if (!got) say(T("We didn't hear anything. Try again, or type instead.", 'कुछ सुनाई नहीं दिया। फिर कोशिश करें या टाइप करें।')); };
+    try { r.start(); say(T('Listening. Say what you want, the price and the date.', 'सुन रहे हैं। क्या चाहिए, कितने का और कब तक, बताएँ।')); } catch (e) { say(T("Voice isn't available here. Please type instead.", 'यहाँ आवाज़ उपलब्ध नहीं है। कृपया टाइप करें।')); }
+  }
+  const PREV = { about: 'goal', check: 'about', choose: 'check', start: 'choose', tip: 'home', moment: 'home' };
+  document.addEventListener('input', typed);
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button,input[type=checkbox]'); if (!b || b.disabled) return; const d = b.dataset;
+    if (d.who) { const x = PEOPLE[d.who]; Object.assign(s, { who: d.who, text: x.text, g: { ...x.g }, pick: null, note: '', ask: [], path: 'plan', slip: false }); plan(); return go('goal'); }
+    if (d.go) return go(d.go);
+    if (d.slip) { s.slip = !s.slip; return draw(true); }
+    if (d.path) { s.path = d.path; return s.screen === 'moment' ? fire(s.path === 'tip' && !['dip', 'rally'].includes(s.moId) ? 'rally' : s.moId) : draw(true); }
+    if (d.ev) return fire(d.ev);
+    const [act, v] = (d.act || '').split(':');
+    if (act === 'go') go(v); else if (act === 'back') go(PREV[s.screen] || 'goal');
+    else if (act === 'lang') { s.lang = s.lang === 'hi' ? 'en' : 'hi'; s.note = ''; draw(true); }
+    else if (act === 'pick') { s.pick = v; plan(); draw(true); }
+    else if (act === 'opt') { s.opt = +v; s.ans = null; s.ok = false; draw(true); } else if (act === 'ans') { s.ans = v === '1'; draw(true); }
+    else if (act === 'ok') { s.ok = b.checked; draw(true); }
+    else if (['varies', 'fund', 'fixed'].includes(act)) { s.g[act] = v === '1'; s.who = null; s.pick = null; plan(); draw(true); }
+    else if (act === 'approve') { s.screen = 'done'; draw(); } else if (act === 'begin') { s.mo = null; s.screen = 'done'; draw(); }
+    else if (act === 'adviser') { s.mo = null; s.adviser = true; s.screen = 'done'; draw(); }
+    else if (act === 'parse') read(); else if (act === 'mic') listen(); else if (act === 'readtip') draw(true);
+  });
+  plan(); draw();
 }
-function rebuild() {
-  s.g.months = Math.min(36, Math.max(6, Math.round(s.g.months || 24)));
-  p = M.buildPlan(s.g); s.month = Math.min(p.T, Math.round(p.T / 2)); if (!p.affordable && s.pick === 0) s.pick = 1;
-}
-function fields() { if (!$('f-price')) return; s.text = $('say').value; Object.assign(s.g, { price: num($('f-price').value) || 1000, months: num($('f-months').value), start: num($('f-start').value), sip: num($('f-sip').value) }); rebuild(); }
-function fire(id) { const all = M.moments(p, s.path); s.mo = all[id]; s.moId = id; s.opt = 0; s.ok = false; s.month = s.mo.m; s.screen = 'moment'; draw(); }
-function draw() {
-  $('phone').innerHTML = M.screens[s.screen](p, s);
-  $('flow').innerHTML = flow.map(([k, t]) => `<button data-go="${k}" aria-pressed="${s.screen === k}">${t}</button>`).join('');
-  $('path').innerHTML = [['steady', 'On Manzil'], ['tip', 'Followed a tip: all shares']].map(([k, t]) => `<button data-path="${k}" aria-pressed="${s.path === k}">${t}</button>`).join('');
-  $('events').innerHTML = events.map(([k, t]) => `<button data-ev="${k}" aria-pressed="${s.screen === 'moment' && s.moId === k}" ${s.path === 'tip' && k !== 'dip' && k !== 'rally' ? 'disabled' : ''}>${t}</button>`).join('');
-  const tr = s.screen === 'moment' ? s.mo.trace : traces[s.screen];
-  $('trace').innerHTML = tr.map(([w, t]) => `<li><b class="${w}">${w}</b><span>${M.esc(t)}</span></li>`).join('');
-}
-function go(k) { fields(); s.ok = false; if (k === 'home' && s.screen !== 'moment' && s.screen !== 'done') s.month = Math.round(p.T / 2); if (k !== 'moment' && k !== 'done') s.mo = null; s.screen = k; draw(); }
-const prev = { check: 'goal', choose: 'check', start: 'choose', tip: 'home', moment: 'home' };
-document.addEventListener('click', e => {
-  const b = e.target.closest('button,input[type=checkbox]'); if (!b) return;
-  if (b.dataset.go) return go(b.dataset.go);
-  if (b.dataset.path) { s.path = b.dataset.path; if (s.screen === 'moment') { const id = s.path === 'tip' && !['dip', 'rally'].includes(s.moId) ? 'rally' : s.moId; return fire(id); } return draw(); }
-  if (b.dataset.ev) { fields(); return fire(b.dataset.ev); }
-  const [a, v] = (b.dataset.act || '').split(':');
-  if (a === 'go') go(v); else if (a === 'back') go(prev[s.screen] || 'goal');
-  else if (a === 'lang') { s.lang = s.lang === 'hi' ? 'en' : 'hi'; draw(); }
-  else if (a === 'pick') { s.pick = +v; draw(); } else if (a === 'opt') { s.opt = +v; draw(); }
-  else if (a === 'ok') { const y = document.querySelector('.ph .body').scrollTop; s.ok = b.checked; draw(); document.querySelector('.ph .body').scrollTop = y; }
-  else if (a === 'approve' || a === 'begin') { if (a === 'begin') s.mo = null; s.screen = 'done'; draw(); }
-  else if (a === 'parse') { fields(); Object.assign(s.g, parse(s.text)); rebuild(); draw(); }
-});
-draw();
-}
+
 </script></body></html>

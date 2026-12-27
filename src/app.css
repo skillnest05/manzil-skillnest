@@ -53,3 +53,30 @@
 .ph .bubble{background:#eef1f0;border-radius:4px 16px 16px 16px;padding:11px 13px;font-size:15px}
 .ph .mic{width:46px;height:46px;border-radius:50%;border:0;background:var(--g);display:grid;place-items:center;cursor:pointer;flex:none}
 @media(prefers-reduced-motion:no-preference){.ph .body{scroll-behavior:smooth}}
+.ph .cap::first-letter{text-transform:uppercase}
+.ph .ink{color:var(--ink)}
+.ph .talk{display:grid;grid-template-columns:46px 1fr;gap:10px;align-items:center}
+.ph .btn.thin{min-height:40px;padding:8px;font-size:15px}
+.ph .warn{color:#9a3208;font-weight:600}
+.ph .rows input.need{border-bottom:2px solid var(--o)}
+.ph .rows input::placeholder{color:#a3451c;font-weight:600;opacity:1}
+.ph .rows .pc{color:var(--ink);font-weight:650;white-space:nowrap}.ph .rows .pc input{width:52px}
+.ph .rows div{align-items:center}
+.ph .say.sm{font-size:15px;line-height:1.35}
+.ph .seg{display:inline-flex;border:1.5px solid #9db0a8;border-radius:10px;overflow:hidden;flex:none}
+.ph .seg button{border:0;background:#fff;color:var(--ink);font:600 14px/1.2 "Anek Latin","Anek Devanagari",sans-serif;padding:9px 13px;min-width:48px;cursor:pointer}
+.ph .seg button+button{border-left:1.5px solid #9db0a8}
+.ph .seg button[aria-pressed=true]{background:var(--gd);color:#fff}
+.ph .quiz{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;font-size:14px;line-height:1.28}
+.ph .quiz b{font-weight:650}.ph .quiz small{grid-column:1/3;font-size:13px;line-height:1.28}.ph .quiz .good{color:#04563f}.ph .quiz .bad{color:#9a3208;font-weight:600}
+.ph .opt em{font-style:normal;color:#04563f}
+.ph .msg{font-size:15px;line-height:1.33}
+.ph .msg~.opt{padding:7px 12px}
+.ph .body:has(.msg){gap:9px}
+.ph .body:has(.msg)+.foot{padding:8px 18px 12px;gap:7px}
+.ph .up{margin-top:-6px}
+.ph .two-mix{display:grid;gap:6px}
+.ph .tag{align-self:flex-start}
+.ph .mid{justify-content:center}
+.ph textarea.bubble{border:1.5px solid #9db0a8;background:#eef1f0;border-radius:4px 16px 16px 16px;font-size:15px;padding:11px 13px}
+.ph button:focus-visible,.ph input:focus-visible,.ph textarea:focus-visible{outline:3px solid #4d5fe8;outline-offset:2px}
