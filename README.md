@@ -14,7 +14,7 @@ Open the live link, or open `index.html` in a browser. There is nothing to insta
 - Answer a few questions about your pay and emergency fund, and watch the limits on your plan change.
 - Pick a plan, then make something happen: a dip, a rally, a price rise, a rate cut, a job loss, a raise or a GST cut.
 - Compare "On this plan" with "All in shares, on a tip" for the same market move.
-- Paste a tip and see what it would do to your goal if it's right, and if it's wrong.
+- Paste a tip, such as "stay invested for more upside" or "just take a loan", and see what it would do to your goal if it's right, and if it's wrong.
 - Press "Make the AI write a wrong number" and see it get blocked.
 
 ## The rules
@@ -22,7 +22,7 @@ Open the live link, or open `index.html` in a browser. There is nothing to insta
 1. Price the goal on its date.
 2. Set a personal floor for savings: 10%, plus 10 points if pay varies, plus 20 with no emergency fund.
 3. Use the least risk that works: all savings, then savings and debt funds. The plan must still work if debt funds earn 0.5 points less than expected.
-4. If neither works, ask the user to pay more, wait or buy something cheaper. Never add risk to close a gap.
+4. If neither works, ask the user to pay more, wait or buy something cheaper. Never add risk to close a gap, and never move a date the user said is fixed.
 5. Shares only if the user asks, inside a time limit and a "repair limit": what they could add back after a 40% fall.
 6. Move everything to savings over the last three months. Nothing moves without approval.
 
@@ -46,7 +46,7 @@ After changing anything in `src`, run `node src/build.js`.
 
 ```
 node test/stress.test.js        # random goals, every event and screen, both languages
-node test/reader.test.js -v     # 40 goal sentences, including ones the reader can't handle
+node test/reader.test.js -v     # 40 goal sentences, including ones the reader can't handle, plus dates and tips
 node test/backtest.js           # Aarav's plan on real prices since 2007 (needs the internet)
 ```
 
@@ -62,5 +62,6 @@ On Vercel or Netlify, import this repo. Leave the build command empty and use th
 
 - The engine, the reader and the number lock are real code and run in the browser. In this prototype a rule-based reader and pre-written drafts stand in for a language model. Prices, news and rate changes are examples.
 - Voice input uses the browser's own speech service, where there is one.
+- The loan tip assumes 12% interest a year. That is our own figure.
 - Assumed returns are 3% a year for savings and 7% for debt funds. They are not forecasts, and nothing here is investment advice.
 - This is a student concept. It is not an official Groww product.

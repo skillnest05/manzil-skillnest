@@ -7,7 +7,7 @@
   const RULES = {
     // Least share kept in savings while the goal is more than 3 months away
     floor: { base: 0.10, incomeVaries: 0.10, noFund: 0.20 },
-    // Savings share in the last three months. A real short-term debt fund took up to 98 days to recover from a dip
+    // Savings share in the last three months. A real short-term debt fund took up to 113 days to recover from a dip
     glide: { 3: 1 / 3, 2: 2 / 3, 1: 1, 0: 1 },
     // Most money allowed in shares, by months left
     shareCap: [{ min: 25, cap: 0.30 }, { min: 13, cap: 0.20 }, { min: 7, cap: 0.10 }, { min: 0, cap: 0 }],
@@ -16,7 +16,9 @@
     cushion: 0.005,          // a plan must still work if debt funds earn 0.5 points less, the size of the RBI move in December 2026
     trigger: 0.01,           // act only when the gap passes 1% of the price
     payLimit: { steady: 0.20, varies: 0.15 },   // most of a month's income that we suggest paying in
-    shareStep: 0.05, payStep: 50
+    shareStep: 0.05, payStep: 50,
+    maxWait: 12,             // if the date can move, never offer to move it by more than a year
+    loanRate: 0.12           // our assumption, used only when a tip says to borrow
   };
   const RATES = { savings: 0.03, debt: 0.07, equity: 0 };   // shares are planned at zero: any gain is a bonus
 

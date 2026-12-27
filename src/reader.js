@@ -26,6 +26,11 @@
     if (r) { f.months = Math.round((N[r[1]] || Number(r[1])) * 12); t = t.replace(r[0], ' | '); }
     else for (let i = 0; i < 12 && f.months == null; i++) { const q = t.match(rx(`${L}(?:${MONTHS[i]})\\s*(20\\d\\d)`)); if (q) { f.months = (Number(q[1]) - 2027) * 12 + i; t = t.replace(q[0], ' | '); } }
     if (f.months == null) for (const q of t.matchAll(rx(`${L}(\\d+|${word})\\s*(?:${MONTH})${Rt}`, 'gu'))) { const n = N[q[1]] || Number(q[1]); if (n >= 1 && n <= 120 && !(q[1] === 'a')) { f.months = n; t = t.replace(q[0], ' | '); break; } }
+    if (f.months == null && !has(t, 'agle saal|agle sal|next year|अगले साल')) {
+      const near = i => i >= 6 ? i : null, pre = '(?:by|before|until|till|in|next|this|coming|agle|agli|is|अगले|अगली|इस)\\s+', post = '\\s+(?:tak|mein|me|se pehle|तक|में|से पहले)' + Rt;     // it is January 2027, so June or earlier is too close to assume
+      for (let i = 0; i < 12 && f.months == null; i++) { const q = t.match(rx(`${L}(?:${pre}(?:${MONTHS[i]})${Rt}|(?:${MONTHS[i]})${post})`)); if (q && near(i) != null) { f.months = i; t = t.replace(q[0], ' | '); } }
+      if (f.months == null && has(t, 'diwali|deepavali|deepawali|दिवाली|दीवाली|दीपावली')) f.months = 9;                                    // Diwali is on 29 October 2027
+    }
     if (has(t, 'nothing saved|no savings|zero saved|kuch nahi|कुछ नहीं')) f.start = 0;
     // amounts: digits or words, with lakh, hazaar or k, and pairs such as "1 lakh 20 hazaar"
     const one = `(\\d+(?:\\.\\d+)?)\\s*(${BIG})?${Rt}|${L}(${word})\\s*(${BIG})${Rt}`, all = []; let m; const g = rx(`${L}(?:${one})`, 'gu');
@@ -48,11 +53,17 @@
     const t = ' ' + clean(raw) + ' ', w = s => rx('(?:' + s + ')').test(t), flags = [];
     if (w('guarante|pakka|double|2x|3x|risk ?free|fix(?:ed)? return|daily profit|sure ?shot|गारंटी|पक्का|दोगुना|डबल')) flags.push('promise');
     if (w('last chance|aaj hi|only today|jaldi|hurry|आज ही|जल्दी')) flags.push('hurry');
+    const no = w('(?:mat|not?) (?:nikal|bech|sell|exit)|(?:nikal|bech)\\S* mat|don.?t (?:sell|exit|withdraw|redeem)|never sell|मत (?:निकाल|बेच)|(?:निकालो|बेचो) मत');
+    const put = w('(?:move|put|shift|switch|invest|daal|dal|laga|buy|डाल|लगा)[^.?!]*(?:equity|shares?|stocks?|small ?cap|mid ?cap|nifty|mutual fund|शेयर|इक्विटी)|(?:equity|shares?|stocks?|small ?cap|mid ?cap|nifty|mutual fund|शेयर|इक्विटी)\\S*[^.?!]*(?:daal|dal d|laga|डाल|लगा)');
+    const asks = w('(?:which|what|suggest|recommend|kaun ?sa|kaun ?si|कौन)[^.!]*(?:fund|stock|share|sip|फंड|शेयर)|best (?:mutual |index )?(?:fund|stock|share)|target price|stock tip|will (?:the )?(?:market|nifty|share|stock)|where should i invest|kahan? (?:invest|laga)');
     const claim = w('f ?& ?o|futures?|options? trad|call option|put option|intraday|bank ?nifty|leverage|एफ ?एंड ?ओ|इंट्राडे') ? 'fno' : w('crypto|bitcoin|\\bbtc|usdt|memecoin|क्रिप्टो|बिटकॉइन') ? 'crypto'
       : w('stop (?:your )?(?:the )?(?:sip|saving|paying)|sip (?:band|rok)|(?:sip|किस्त) (?:बंद|रोक)|pause') ? 'stop'
-      : w('exit|sell (?:every|all)|nikal|bech|withdraw|redeem|get out|निकाल|बेच') && !w('mat (?:nikal|bech)|don.?t (?:sell|exit)|मत (?:निकाल|बेच)') ? 'exit'
-      : w('which fund|best fund|kaun ?sa fund|target price|stock tip|will (?:the )?market|कौन ?सा फंड') ? 'pick'
-      : w('equity|shares?|stocks?|small ?cap|mid ?cap|nifty|sensex|market|mutual fund|शेयर|इक्विटी|बाज़ार|मार्केट') ? 'shares' : null;
+      : !no && w('exit|sell (?:every|all|now|it)|nikal|bech|withdraw|redeem|get out|book profit|निकाल|बेच') ? 'exit'
+      : no || w('stay (?:invested|in|put)|remain invested|hold on|hold (?:it|your|tight|karo|kar)|keep holding|more upside|will recover|let it (?:run|ride)|ruk ?(?:o|ja|jao)\\b|bane rah|invested rah|रुको|रुक जा|बने रह') ? 'stay'
+      : w('\\bgold\\b|\\bsona\\b|\\bsone (?:mein|me)\\b|\\bsilver\\b|सोना|सोने में|चाँदी|चांदी') ? 'gold' : w('chit ?fund|\\bchits?\\b|\\bkitty\\b|\\bcommittee\\b|चिट ?फंड|कमेटी') ? 'chit'
+      : w('\\bloan\\b|\\bemi\\b|\\bborrow|\\budhaa?r\\b|credit card|buy now,? pay later|लोन|उधार|कर्ज़|कर्ज|ईएमआई') ? 'loan'
+      : asks && !put ? 'pick'
+      : w('equity|shares?|stocks?|small ?cap|mid ?cap|nifty|sensex|market|mutual fund|\\bnfo\\b|\\bipo\\b|शेयर|इक्विटी|बाज़ार|मार्केट') ? 'shares' : null;
     return { claim, flags };
   }
 

@@ -4,12 +4,13 @@
   const PEOPLE = {
     aarav: { label: 'Aarav, sales, Indore', note: 'From the brief', text: 'Do saal mein bike leni hai, 1.2 lakh ki hai. 40 hazaar bachaye hain, 3000 mahina daal sakta hoon.', g: M.PEOPLE.aarav },
     riya: { label: 'Riya, camera, Pune', note: 'From the brief', text: 'I need a camera in two years. It costs 80,000 today and I have 60,000 saved.', g: M.PEOPLE.riya },
-    imran: { label: 'Imran, delivery partner', note: 'Pay goes up and down', text: 'Ek saal mein laptop lena hai 45 hazaar ka, 12 hazaar jama hai, 2500 mahina daal dunga', g: M.PEOPLE.imran },
+    imran: { label: 'Imran, showroom sales', note: 'Salary plus incentives, so pay varies', text: 'Ek saal mein laptop lena hai 45 hazaar ka, 12 hazaar jama hai, 2500 mahina daal dunga', g: M.PEOPLE.imran },
     kavya: { label: 'Kavya, sister’s wedding', note: 'Fixed date, no emergency fund', text: 'बहन की शादी में एक लाख देने हैं, 18 महीने बाद, 30 हज़ार बचाए हैं, हर महीने 4,000 डाल सकती हूँ', g: M.PEOPLE.kavya }
   };
   const s = { screen: 'goal', who: 'aarav', text: PEOPLE.aarav.text, g: { ...PEOPLE.aarav.g }, pick: null, ok: false, ans: null, opt: 0, lang: 'en', month: 12, path: 'plan', mo: null, moId: null, slip: false, ask: [], note: '', adviser: false,
     tip: 'Bhai, market gira hua hai. Sab paisa equity mein daal do, 6 mahine mein double!' };
   let p, a;
+  const TIPS = ['Stay invested for more upside', 'Exit now, the market will crash', 'Gold only goes up, put it all in gold', 'Just take a loan and buy it now', 'Which mutual fund is best?'];
   const FLOW = [['goal', 'Say the goal'], ['about', 'About you'], ['check', 'Reality check'], ['choose', 'Pick a plan'], ['start', 'Approve the start'], ['home', 'Home'], ['tip', 'Check a tip']];
   const EVENTS = () => { const it = (M.ITEMS[s.g.item] || M.ITEMS.goal).en, bike = ['bike', 'scooter'].includes(s.g.item); return [['dip', 'Shares fall 15%'], ['rally', 'Shares rise 25%'], ['price', `The ${it} gets dearer`], ['rate', 'The RBI cuts rates'], ['job', 'Two months without pay'], ['raise', 'A 20% raise'], ['gst', bike ? 'GST on it is cut' : `The ${it} gets cheaper`], ['glide', 'Three months to go']]; };
   const TRACES = {
@@ -49,9 +50,10 @@
     $('people').innerHTML = Object.entries(PEOPLE).map(([k, v]) => btn(`data-who="${k}"`, s.who === k, v.label, v.note)).join('');
     $('flow').innerHTML = FLOW.map(([k, t]) => btn(`data-go="${k}"`, s.screen === k, t)).join('');
     $('path').innerHTML = btn('data-path="plan"', s.path === 'plan', 'On this plan') + btn('data-path="tip"', s.path === 'tip', 'All in shares, on a tip');
-    $('events').innerHTML = EVENTS().map(([k, t]) => btn(`data-ev="${k}"`, s.screen === 'moment' && s.moId === k, t, '', !goalReady() || (s.path === 'tip' && k !== 'dip' && k !== 'rally'))).join('');
+    $('events').innerHTML = EVENTS().map(([k, t]) => btn(`data-ev="${k}"`, s.screen === 'moment' && s.moId === k, t, '', !goalReady() || (s.path === 'tip' && ((k !== 'dip' && k !== 'rally') || !(s.g.start + s.g.sip))))).join('');
     $('trace').innerHTML = (s.screen === 'moment' ? s.mo.trace : TRACES[s.screen]).map(([w, t]) => `<li><b class="${w}">${w}</b><span>${M.esc(t)}</span></li>`).join('');
-    $('lock').hidden = !w;
+    $('lock').hidden = !w && s.screen !== 'tip';
+    if (s.screen === 'tip') $('lock').innerHTML = `<h2>Try another message</h2><div class="btns">${TIPS.map((t, i) => btn(`data-tip="${i}"`, s.tip === t, M.esc(t))).join('')}</div>`;
     if (w) $('lock').innerHTML = `<h2>The number lock</h2><p class="small">The AI writes the sentence but may not write a number. It leaves a name, and the engine fills it in.</p><p class="draft" lang="${s.lang}">${M.esc(w.draft).replace(/\{(\w+)\}/g, '<b>{$1}</b>')}</p><p class="${w.ok ? 'pass' : 'stop'}"><b>${w.ok ? 'Passed.' : 'Blocked.'}</b> ${w.ok ? `The engine filled in ${w.filled} ${w.filled === 1 ? 'number' : 'numbers'}.` : `${M.esc(w.problem)}. The phone shows a fixed sentence instead.`}</p><button data-slip="1" aria-pressed="${s.slip}">${s.slip ? 'Put the correct draft back' : 'Make the AI write a wrong number'}</button>`;
   }
   // Typing updates the plan without redrawing the boxes, so the cursor stays put
@@ -89,6 +91,7 @@
     const b = e.target.closest('button,input[type=checkbox]'); if (!b || b.disabled) return; const d = b.dataset;
     if (d.who) { const x = PEOPLE[d.who]; Object.assign(s, { who: d.who, text: x.text, g: { ...x.g }, pick: null, note: '', ask: [], path: 'plan', slip: false }); plan(); return go('goal'); }
     if (d.go) return go(d.go);
+    if (d.tip) { s.tip = TIPS[d.tip]; return draw(true); }
     if (d.slip) { s.slip = !s.slip; return draw(true); }
     if (d.path) { s.path = d.path; return s.screen === 'moment' ? fire(s.path === 'tip' && !['dip', 'rally'].includes(s.moId) ? 'rally' : s.moId) : draw(true); }
     if (d.ev) return fire(d.ev);
